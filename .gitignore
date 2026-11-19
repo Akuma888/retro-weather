@@ -1,6 +1,8 @@
 # Not part of Retro Weather
 # Pressure System has its own repository
 pressure/
+# Spinbox (click wheel player) has its own repository
+clickwheel/
 # Android toolchain (JDK, SDK) and ADB, downloaded separately
 tools-android/
 platform-tools/
