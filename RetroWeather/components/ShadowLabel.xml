@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<!-- A label with a hard drop shadow, for that broadcast-graphics look -->
+<component name="ShadowLabel" extends="Group">
+    <interface>
+        <field id="text" type="string" onChange="update" />
+        <field id="color" type="string" value="0xFFFFFFFF" onChange="update" />
+        <field id="fontSize" type="integer" value="40" onChange="update" />
+        <field id="bold" type="boolean" value="true" onChange="update" />
+        <field id="width" type="float" value="0" onChange="update" />
+        <field id="height" type="float" value="0" onChange="update" />
+        <field id="horizAlign" type="string" value="left" onChange="update" />
+        <field id="wrap" type="boolean" value="false" onChange="update" />
+        <field id="maxLines" type="integer" value="0" onChange="update" />
+    </interface>
+    <script type="text/brightscript" uri="pkg:/components/ShadowLabel.brs" />
+    <children>
+        <Label id="sh" color="0x000000C8" />
+        <Label id="fg" />
+    </children>
+</component>

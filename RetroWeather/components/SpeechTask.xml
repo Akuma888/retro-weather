@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<!-- Reads text aloud with the TV's built-in text-to-speech -->
+<component name="SpeechTask" extends="Task">
+    <interface>
+        <field id="text" type="string" />
+        <field id="engine" type="string" />
+        <field id="done" type="boolean" alwaysNotify="true" />
+    </interface>
+    <script type="text/brightscript" uri="pkg:/components/SpeechTask.brs" />
+</component>

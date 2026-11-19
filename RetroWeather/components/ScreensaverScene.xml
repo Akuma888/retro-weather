@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<!-- Screensaver: Retro Weather on its own, silent (debug output goes to telnet port 8087) -->
+<component name="ScreensaverScene" extends="Scene">
+    <script type="text/brightscript" uri="pkg:/components/ScreensaverScene.brs" />
+</component>

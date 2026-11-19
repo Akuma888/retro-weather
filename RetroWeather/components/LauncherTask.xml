@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<!-- Opens another installed app off the render thread -->
+<component name="LauncherTask" extends="Task">
+    <interface>
+        <field id="appId" type="string" />
+        <field id="status" type="string" alwaysNotify="true" />
+    </interface>
+    <script type="text/brightscript" uri="pkg:/components/LauncherTask.brs" />
+</component>

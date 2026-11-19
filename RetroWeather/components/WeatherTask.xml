@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<component name="WeatherTask" extends="Task">
+    <interface>
+        <!-- "lite" = current conditions and alerts only (launcher header) -->
+        <field id="mode" type="string" value="full" />
+        <!-- true in Arcade Mode: also get the year's records for the High Scores page -->
+        <field id="history" type="boolean" value="false" />
+        <!-- Which extra sources to fetch this time ({metar: true, ...}); the screen skips ones fetched recently -->
+        <field id="want" type="assocarray" />
+        <field id="result" type="assocarray" />
+        <field id="error" type="string" alwaysNotify="true" />
+    </interface>
+    <script type="text/brightscript" uri="pkg:/components/WeatherTask.brs" />
+</component>

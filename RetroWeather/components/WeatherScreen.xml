@@ -1,0 +1,129 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<!-- Retro Weather, shown full screen from the launcher -->
+<component name="WeatherScreen" extends="Group">
+    <interface>
+        <!-- true when running as the screensaver: no music -->
+        <field id="quiet" type="boolean" value="false" onChange="onQuiet" />
+        <function name="shutdown" />
+    </interface>
+    <script type="text/brightscript" uri="pkg:/components/WeatherScreen.brs" />
+    <children>
+        <!-- Music plays as a hidden video (black picture + jazz soundtrack, tools/make_videos.ps1).
+             Roku never starts the screensaver while video is playing; the screen covers it. -->
+        <Video id="music" width="2" height="2" enableUI="false" />
+        <Poster uri="pkg:/images/bg.png" width="1920" height="1080" />
+
+        <!-- Weather-reactive background behind the panels (tools/make_effects.ps1):
+             falling rain, drifting fog, lightning flicker. The images are only loaded while an
+             effect is on (WeatherScreen.brs sets their uri), so they don't take graphics memory otherwise. -->
+        <Group id="fxRain" visible="false" opacity="0.6">
+            <Poster width="1920" height="1080" />
+            <Poster translation="[0,1080]" width="1920" height="1080" />
+        </Group>
+        <Group id="fxFog" visible="false">
+            <Poster translation="[0,150]" width="1920" height="410" />
+            <Poster translation="[1920,150]" width="1920" height="410" />
+            <Poster translation="[-1220,560]" width="1920" height="410" />
+            <Poster translation="[700,560]" width="1920" height="410" />
+            <Poster translation="[2620,560]" width="1920" height="410" />
+        </Group>
+        <Rectangle id="fxFlash" width="1920" height="1080" color="0xFFFFFFFF" opacity="0" />
+
+        <!-- Header bar: title, location, hurricane-season countdown or alert badge, clock.
+             The header art changes for holidays and storm mode. -->
+        <Poster id="header" uri="pkg:/images/header.png" width="1920" height="150" />
+        <ShadowLabel id="title" translation="[80,18]" fontSize="76" color="0xFFF4B0FF" text="RETRO WEATHER" />
+        <!-- Arcade Mode's pixel logo (tools/make_arcade.ps1) -->
+        <Poster id="logo" translation="[76,22]" width="648" height="60" visible="false" />
+        <ShadowLabel id="location" translation="[86,102]" fontSize="36" />
+        <Rectangle id="season" translation="[757,27]" width="486" height="98" color="0xFFE14AB3">
+            <Rectangle translation="[3,3]" width="480" height="92" color="0x050A30D9" />
+            <ShadowLabel id="season1" translation="[3,10]" width="480" horizAlign="center" fontSize="32" color="0x7FE3FFFF" />
+            <ShadowLabel id="season2" translation="[3,48]" width="480" horizAlign="center" fontSize="36" color="0xFFE14AFF" />
+        </Rectangle>
+        <Rectangle id="alertBadge" translation="[760,36]" width="480" height="80" color="0xD00000FF" visible="false">
+            <ShadowLabel id="badgeText" translation="[0,14]" width="480" horizAlign="center" fontSize="48" text="WEATHER ALERT" />
+        </Rectangle>
+        <ShadowLabel id="clock" translation="[1300,22]" width="540" horizAlign="right" fontSize="66" />
+        <ShadowLabel id="date" translation="[1300,102]" width="540" horizAlign="right" fontSize="36" color="0xFFE14AFF" />
+
+        <!-- Main panel; pages are built in MainScene.brs -->
+        <Poster uri="pkg:/images/panel.png" translation="[120,190]" width="1680" height="740" />
+        <ShadowLabel id="pageTitle" translation="[120,206]" width="1680" horizAlign="center" fontSize="56" color="0xFFE14AFF" text="PLEASE STAND BY" />
+        <Group id="pages" translation="[120,300]" visible="false" />
+        <ShadowLabel id="status" translation="[120,520]" width="1680" horizAlign="center" fontSize="56" text="CONTACTING WEATHER SERVICE..." />
+
+        <!-- Scrolling ticker (turns red during alerts) -->
+        <Poster id="tickerBg" uri="pkg:/images/ticker.png" translation="[0,970]" width="1920" height="110" />
+        <Label id="ticker" translation="[1920,996]" color="0xFFE14AFF">
+            <Font role="font" uri="font:BoldSystemFontFile" size="50" />
+        </Label>
+
+        <!-- Music on/off notice -->
+        <Rectangle id="toast" translation="[260,840]" width="1400" height="80" color="0x050A30E6" visible="false">
+            <ShadowLabel id="toastText" translation="[0,16]" width="1400" horizAlign="center" fontSize="42" color="0xFFE14AFF" />
+        </Rectangle>
+
+
+        <!-- 3:00 AM "CONTINUE?" countdown -->
+        <Rectangle id="continue" translation="[1500,800]" width="338" height="138" color="0xFF2BD6FF" visible="false">
+            <Rectangle translation="[4,4]" width="330" height="130" color="0x000000FF" />
+            <ShadowLabel translation="[4,14]" width="330" horizAlign="center" fontSize="44" text="CONTINUE?" />
+            <ShadowLabel id="continueNum" translation="[4,64]" width="330" horizAlign="center" fontSize="56" color="0xFFE14AFF" />
+        </Rectangle>
+
+        <!-- Secret engineer's menu (rows are built in WeatherScreen.brs) -->
+        <Rectangle id="eng" translation="[120,190]" width="1680" height="740" color="0xFFE14AFF" visible="false">
+            <Rectangle translation="[4,4]" width="1672" height="732" color="0x040824FF" />
+            <Group id="engBody" />
+        </Rectangle>
+
+        <!-- Arcade Mode: CRT scanlines and darkened, curved-looking edges -->
+        <Group id="crt" visible="false">
+            <Poster id="crtLines" width="1920" height="1080" />
+            <Poster id="crtVignette" width="1920" height="1080" />
+        </Group>
+
+        <!-- Night dimming overlay (opacity set from the clock) -->
+        <Rectangle id="dimmer" width="1920" height="1080" color="0x000000FF" opacity="0" />
+
+        <!-- Arcade Mode boot screen -->
+        <Rectangle id="boot" width="1920" height="1080" color="0x000000FF" visible="false">
+            <Label id="bootText" translation="[140,120]" color="0x7DFF8AFF" wrap="true" width="1700" height="800">
+                <Font role="font" uri="font:SystemFontFile" size="46" />
+            </Label>
+            <Label id="bootStart" translation="[0,800]" width="1920" horizAlign="center" color="0xFFE14AFF" text="PRESS START" visible="false">
+                <Font role="font" uri="font:BoldSystemFontFile" size="72" />
+            </Label>
+        </Rectangle>
+
+        <!-- Alert attention chime (tools/make_chime.ps1) and the cheat-code power-up (tools/make_arcade.ps1) -->
+        <SoundEffect id="chime" uri="pkg:/audio/chime.wav" volume="80" />
+        <SoundEffect id="powerup" uri="pkg:/audio/powerup.wav" volume="80" />
+        <Timer id="bootTimer" duration="0.55" repeat="true" />
+        <Timer id="blinkTimer" duration="0.45" repeat="true" />
+
+        <Timer id="speakTimer" duration="2.2" repeat="false" />
+        <Timer id="unmuteTimer" duration="40" repeat="false" />
+        <Timer id="toastTimer" duration="3" repeat="false" />
+        <Timer id="musicStartTimer" duration="0.5" repeat="false" />
+        <Timer id="clockTimer" duration="1" repeat="true" />
+        <Timer id="pageTimer" duration="10" repeat="true" />
+        <Timer id="refreshTimer" duration="600" repeat="false" />
+        <Timer id="radarTimer" duration="0.6" repeat="true" />
+        <Timer id="satTimer" duration="0.7" repeat="true" />
+        <Timer id="flashTimer" duration="10" repeat="false" />
+        <Animation id="rainAnim" repeat="true" easeFunction="linear" duration="0.9">
+            <Vector2DFieldInterpolator key="[0.0, 1.0]" keyValue="[[0,-1080],[0,0]]" fieldToInterp="fxRain.translation" />
+        </Animation>
+        <Animation id="fogAnim" repeat="true" easeFunction="linear" duration="90">
+            <Vector2DFieldInterpolator key="[0.0, 1.0]" keyValue="[[-1920,0],[0,0]]" fieldToInterp="fxFog.translation" />
+        </Animation>
+        <Animation id="flashAnim" repeat="false" easeFunction="linear" duration="0.52">
+            <FloatFieldInterpolator key="[0.0, 0.2, 0.4, 0.6, 1.0]" keyValue="[0.0, 0.32, 0.05, 0.22, 0.0]" fieldToInterp="fxFlash.opacity" />
+        </Animation>
+        <Animation id="tickerAnim" repeat="true" easeFunction="linear" duration="20">
+            <Vector2DFieldInterpolator id="tickerInterp" key="[0.0, 1.0]" keyValue="[[1920,996],[0,996]]" fieldToInterp="ticker.translation" />
+        </Animation>
+    </children>
+</component>

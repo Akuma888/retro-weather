@@ -1,0 +1,22 @@
+# Not part of Retro Weather
+# Pressure System has its own repository
+pressure/
+# Android toolchain (JDK, SDK) and ADB, downloaded separately
+tools-android/
+platform-tools/
+platform-tools-download/
+.claude/
+
+# Build output and packages
+build/
+*.zip
+*.apk
+
+# Signing: the keystore and its password stay on this PC only
+signing.local.ps1
+*.keystore
+*.jks
+
+# OS clutter
+Thumbs.db
+desktop.ini

@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<!-- Standalone Retro Weather: the weather screen on its own, without the launcher -->
+<component name="WeatherApp" extends="Scene">
+    <script type="text/brightscript" uri="pkg:/components/WeatherApp.brs" />
+    <children>
+        <WeatherScreen id="weather" />
+    </children>
+</component>

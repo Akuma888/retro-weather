@@ -1,0 +1,139 @@
+html, body {
+    margin: 0;
+    height: 100%;
+    background: #0a1450;
+    overflow: hidden;
+    /* No text selection or copy bar on long presses (the phone's long-press opens the secret menu) */
+    -webkit-user-select: none;
+    user-select: none;
+    -webkit-touch-callout: none;
+}
+
+/* A fixed 1920x1080 "broadcast" canvas, scaled to fit whatever screen it's on */
+#stage {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 1920px;
+    height: 1080px;
+    transform-origin: 0 0;
+    overflow: hidden;
+    font-family: Roboto, "Segoe UI", Arial, sans-serif;
+    font-weight: 700;
+    color: #fff;
+    line-height: 1.18;
+}
+
+.abs {
+    position: absolute;
+    white-space: nowrap;
+}
+
+/* Hard drop shadow, like the Roku version's ShadowLabel */
+.sh {
+    text-shadow: var(--o, 4px) var(--o, 4px) 0 rgba(0, 0, 0, 0.78);
+}
+
+.clip {
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.wrap {
+    white-space: pre-line;
+    overflow: hidden;
+}
+
+.lines {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+}
+
+.page {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 1680px;
+    height: 640px;
+    display: none;
+}
+
+/* Weather-reactive background layers, between the backdrop and the panels */
+.fx-rain {
+    left: 0;
+    top: 0;
+    width: 1920px;
+    height: 1080px;
+    background: url(fx_rain.png) repeat;
+    animation: rainfall 0.9s linear infinite;
+    pointer-events: none;
+}
+@keyframes rainfall {
+    from { background-position: 0 0; }
+    to { background-position: -97px 540px; }
+}
+.fx-fog {
+    left: -1920px;
+    top: 150px;
+    width: 3840px;
+    height: 820px;
+    background: url(fx_fog.png) repeat-x 0 0 / 1920px 410px, url(fx_fog.png) repeat-x 700px 410px / 1920px 410px;
+    animation: fogdrift 90s linear infinite;
+    pointer-events: none;
+}
+@keyframes fogdrift {
+    from { transform: translateX(0); }
+    to { transform: translateX(1920px); }
+}
+.fx-flash {
+    left: 0;
+    top: 0;
+    width: 1920px;
+    height: 1080px;
+    background: #fff;
+    opacity: 0;
+    pointer-events: none;
+}
+
+/* Arcade Mode */
+.crt-lines {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 1920px;
+    height: 1080px;
+    background: repeating-linear-gradient(to bottom, transparent 0, transparent 2px, rgba(0, 0, 0, 0.27) 2px, rgba(0, 0, 0, 0.27) 4px);
+    pointer-events: none;
+}
+.crt-vignette {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 1920px;
+    height: 1080px;
+    pointer-events: none;
+}
+.boot-text {
+    white-space: pre;
+    font-family: "Courier New", Consolas, monospace;
+    font-size: 48px;
+    line-height: 1.5;
+    color: #7dff8a;
+}
+.blink {
+    animation: blink 0.9s steps(1) infinite;
+}
+@keyframes blink {
+    50% { opacity: 0; }
+}
+
+#dimmer {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 1920px;
+    height: 1080px;
+    background: #000;
+    opacity: 0;
+    pointer-events: none;
+}

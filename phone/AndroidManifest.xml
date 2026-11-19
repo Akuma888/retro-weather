@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Retro Weather for Android phones. Same code and assets as the Shield build (shield/),
+     but follows the device's location. Built by: tools/build_shield.ps1 -Variant phone -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    package="com.retroweather.phone"
+    android:versionCode="11"
+    android:versionName="1.5.0">
+
+    <uses-sdk android:minSdkVersion="23" android:targetSdkVersion="34" />
+    <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
+    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
+    <uses-feature android:name="android.hardware.location" android:required="false" />
+
+    <application
+        android:label="Retro Weather"
+        android:icon="@mipmap/ic_launcher"
+        android:usesCleartextTraffic="true"
+        android:theme="@android:style/Theme.NoTitleBar.Fullscreen">
+        <!-- Tells MainActivity to use the phone's location instead of the fixed Milton, FL -->
+        <meta-data android:name="rw.deviceLocation" android:value="true" />
+        <activity
+            android:name="com.retroweather.tv.MainActivity"
+            android:exported="true"
+            android:screenOrientation="sensorLandscape"
+            android:configChanges="keyboard|keyboardHidden|navigation|orientation|screenSize|screenLayout|uiMode">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+        <!-- Screen saver: choose "Retro Weather" under Settings > Display > Screen saver to show the
+             weather whenever the device is charging and idle (WeatherDream.java) -->
+        <service
+            android:name="com.retroweather.tv.WeatherDream"
+            android:exported="true"
+            android:label="Retro Weather"
+            android:permission="android.permission.BIND_DREAM_SERVICE">
+            <intent-filter>
+                <action android:name="android.service.dreams.DreamService" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+        </service>
+    </application>
+</manifest>
