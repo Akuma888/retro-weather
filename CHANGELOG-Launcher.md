@@ -9,6 +9,7 @@ major.minor.build.
 
 | Version | Date | Status on TV |
 |---|---|---|
+| 2.12.1 | 2026-11-23 | Built, **not yet installed**: clouds as a weather effect (and for snow) |
 | 2.11.4 | 2026-11-16 | **Installed now**, verified: smooth tide curve, DIM NOW dims right away |
 | 2.11.3 | 2026-11-16 | Built, never installed (its blocky tide curve was replaced in 2.11.4) |
 | 2.11.1 | 2026-11-16 | Installed, ran without errors; tide curve showed as a dotted line (fixed in 2.11.3) |
@@ -30,6 +31,20 @@ major.minor.build.
 | 2.0.1 | 2026-11-05 | Installed; app list failed (fixed in 2.0.2) |
 
 ---
+
+## 2.12.1 — 2026-11-23
+**Added: clouds behind the panels**
+- A band of clouds drifts slowly across the background, like the rain, fog and lightning effects.
+  - **Partly cloudy:** light white clouds.
+  - **Overcast:** gray clouds.
+  - **Snow:** pale gray clouds. Snow had no effect before.
+  - **Rain and drizzle:** dark clouds over the rain.
+  - **Thunderstorms:** the darkest clouds, with rain and lightning.
+- The engineer's menu **PREVIEW WEATHER FX** now also offers PARTLY CLOUDY, CLOUDY and SNOW.
+
+**Checked: the effects follow the weather**
+- Every weather update re-runs the effects: every 10 minutes, every 2 in storm mode and every 30 at night.
+- Each effect switches off when the weather changes. In the browser preview, stepping through clear, partly cloudy, overcast, fog, drizzle, rain, heavy rain, snow, showers, a thunderstorm and back to clear switched every layer correctly.
 
 ## 2.11.4 — 2026-11-16
 **Changed**

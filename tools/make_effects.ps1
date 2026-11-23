@@ -89,5 +89,32 @@ $half = New-Object System.Drawing.Bitmap $bmp, 960, 180
 $half.Save((Join-Path $out 'fx_fog.png'), [System.Drawing.Imaging.ImageFormat]::Png); $half.Dispose(); $bmp.Dispose()
 'fx_fog.png'
 
+# Clouds: a band of puffy clouds, 1920x320, that tiles side to side so it can drift forever.
+# White with soft edges and a brighter top; the apps tint it gray for overcast and dark for rain and storms.
+$bmp = New-Object System.Drawing.Bitmap 1920, 320
+$g = [System.Drawing.Graphics]::FromImage($bmp)
+$g.SmoothingMode = 'AntiAlias'
+$rnd = New-Object System.Random 11
+for ($c = 0; $c -lt 9; $c++) {
+    $cx = $c * 213 + $rnd.Next(-40, 40); $cy = $rnd.Next(110, 200); $span = $rnd.Next(220, 380)
+    for ($i = 0; $i -lt 14; $i++) {
+        $r = $rnd.Next(50, 110); $px = $cx + $rnd.Next(-$span / 2, $span / 2); $py = $cy + $rnd.Next(-40, 30) - ($r - 50) / 2
+        foreach ($dx in -1920, 0, 1920) {   # also draw across the seam so the band tiles
+            $path = New-Object System.Drawing.Drawing2D.GraphicsPath
+            $path.AddEllipse([single]($px + $dx - $r), [single]($py - $r * 0.8), [single]($r * 2), [single]($r * 1.6))
+            $pb = New-Object System.Drawing.Drawing2D.PathGradientBrush $path
+            $pb.CenterPoint = New-Object System.Drawing.PointF ([single]($px + $dx)), ([single]($py - $r * 0.35))
+            $pb.CenterColor = [System.Drawing.Color]::FromArgb(150, 255, 255, 255)
+            $pb.SurroundColors = [System.Drawing.Color[]]@([System.Drawing.Color]::FromArgb(0, 214, 220, 232))
+            $g.FillPath($pb, $path)
+            $pb.Dispose(); $path.Dispose()
+        }
+    }
+}
+$g.Dispose()
+$half = New-Object System.Drawing.Bitmap $bmp, 960, 160
+$half.Save((Join-Path $out 'fx_clouds.png'), [System.Drawing.Imaging.ImageFormat]::Png); $half.Dispose(); $bmp.Dispose()
+'fx_clouds.png'
+
 # The Android app tiles fx_rain.png itself, so it doesn't need the full-screen copy
 Get-ChildItem $out -Include 'header_*.png', 'fx_*.png' -Exclude 'fx_rain_full.png' -File -Recurse | Copy-Item -Destination $shield -Force

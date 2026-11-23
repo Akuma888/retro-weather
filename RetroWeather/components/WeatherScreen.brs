@@ -87,7 +87,7 @@ sub init()
     for each v in m.DIM_ENDS
         if m.settings.Read("dimEnd") = v then m.dimEnd = v
     end for
-    m.FX_CHOICES = ["AUTO", "RAIN", "HEAVY RAIN", "FOG", "LIGHTNING", "NONE"]
+    m.FX_CHOICES = ["AUTO", "PARTLY CLOUDY", "CLOUDY", "RAIN", "HEAVY RAIN", "FOG", "SNOW", "LIGHTNING", "NONE"]
     m.srcStatus = {}
     m.lastFetch = {}
     m.forceFetch = false
@@ -126,6 +126,8 @@ sub init()
     m.season2 = m.top.findNode("season2")
     m.fxRain = m.top.findNode("fxRain")
     m.fxFog = m.top.findNode("fxFog")
+    m.fxCloud = m.top.findNode("fxCloud")
+    m.cloudAnim = m.top.findNode("cloudAnim")
     m.rainAnim = m.top.findNode("rainAnim")
     m.fogAnim = m.top.findNode("fogAnim")
     m.flashAnim = m.top.findNode("flashAnim")
@@ -222,7 +224,7 @@ function shutdown() as dynamic
     for each t in [m.clockTimer, m.pageTimer, m.refreshTimer, m.radarTimer, m.satTimer, m.flashTimer, m.bootTimer, m.blinkTimer, m.toastTimer, m.musicStartTimer, m.speakTimer, m.unmuteTimer]
         t.control = "stop"
     end for
-    for each a in [m.tickerAnim, m.rainAnim, m.fogAnim, m.flashAnim]
+    for each a in [m.tickerAnim, m.rainAnim, m.fogAnim, m.cloudAnim, m.flashAnim]
         a.control = "stop"
     end for
     if m.task <> invalid then m.task.control = "STOP"
@@ -1860,21 +1862,51 @@ end function
 
 ' ---------- weather-reactive background ----------
 
-' Rain, fog or lightning behind the panels, matching the current conditions
+' Clouds, rain, fog or lightning behind the panels, matching the current conditions
 sub setEffects(c as object)
     code = c.weather_code
     ' The engineer's menu preview overrides the real conditions
-    fxCodes = {"RAIN": 63, "HEAVY RAIN": 65, "FOG": 45, "LIGHTNING": 95, "NONE": 0}
+    fxCodes = {"PARTLY CLOUDY": 2, "CLOUDY": 3, "RAIN": 63, "HEAVY RAIN": 65, "FOG": 45, "SNOW": 73, "LIGHTNING": 95, "NONE": 0}
     if m.preview.fx <> "AUTO" then code = fxCodes[m.preview.fx]
     rain = false
     heavy = false
     fog = false
     storm = false
+    snow = false
     if code <> invalid
         rain = (code >= 51 and code <= 67) or (code >= 80 and code <= 82) or code >= 95
         heavy = (code = 65 or code = 82 or code >= 95)
         fog = (code = 45 or code = 48)
         storm = (code >= 95)
+        snow = (code >= 71 and code <= 77) or code = 85 or code = 86
+    end if
+    ' Clouds: light for partly cloudy, gray for overcast and snow, dark under rain, darkest in a storm
+    cloudOn = true
+    sky = -1
+    if code <> invalid then sky = code   ' a missing code can't be compared to a number
+    if storm
+        cloudOpacity = 0.95 : cloudTint = "0x6B6B6BFF"
+    else if rain
+        cloudOpacity = 0.9 : cloudTint = "0x999999FF"
+    else if snow
+        cloudOpacity = 0.85 : cloudTint = "0xD9D9D9FF"
+    else if sky = 3
+        cloudOpacity = 0.85 : cloudTint = "0xC7C7C7FF"
+    else if sky = 2
+        cloudOpacity = 0.5 : cloudTint = "0xFFFFFFFF"
+    else
+        cloudOn = false
+    end if
+    setGroupImage(m.fxCloud, "pkg:/images/fx_clouds.png", cloudOn)
+    m.fxCloud.visible = cloudOn
+    if cloudOn
+        m.fxCloud.opacity = cloudOpacity
+        for each p in m.fxCloud.getChildren(-1, 0)
+            p.blendColor = cloudTint
+        end for
+        if m.cloudAnim.state <> "running" then m.cloudAnim.control = "start"
+    else
+        m.cloudAnim.control = "stop"
     end if
     m.fxRain.visible = rain
     setGroupImage(m.fxRain, "pkg:/images/fx_rain_full.png", rain)

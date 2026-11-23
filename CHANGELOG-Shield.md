@@ -11,6 +11,7 @@ without Android Studio.
 
 | Version | Date | Status on Shield |
 |---|---|---|
+| 1.5.0 | 2026-11-23 | Built, **not yet installed**: both Shields were off the network. Clouds as a weather effect (and for snow); see CHANGELOG-Launcher.md 2.12.1 |
 | 1.4.1 | 2026-11-17 | **Installed now on both Shields** (both report 1.4.1; not yet opened on them): DIM NOW switch, plus everything in 1.4.0 |
 | 1.4.0 | 2026-11-16 | Built, never installed: dimmer settings, 14-day holiday countdowns with 4 new holidays, High Scores with month and day |
 | 1.3.0 | 2026-11-14 | Installed on both Shields (both report 1.3.0; not yet opened on them): app 19.3 → 12.3 MB (plain audio instead of video copies), radar and satellite load only when needed, each source refreshes only as often as it changes, nearby-only FAA restrictions, night mode for data |
@@ -23,6 +24,9 @@ without Android Studio.
 | 1.0.0 | 2026-11-06 | Installed; images and music missing, screen zoomed (fixed in 1.0.1) |
 
 ---
+
+## 1.5.0 — 2026-11-23
+**Added** (same as Launcher 2.12.1 and phone 1.6.0): clouds drift behind the panels when it's partly cloudy, overcast, snowing, raining or stormy, tinted darker as the weather gets worse. PREVIEW WEATHER FX in the engineer's menu also offers PARTLY CLOUDY, CLOUDY and SNOW.
 
 ## 1.2.1 — 2026-11-12
 **Added**

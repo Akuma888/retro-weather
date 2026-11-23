@@ -16,6 +16,11 @@
         <!-- Weather-reactive background behind the panels (tools/make_effects.ps1):
              falling rain, drifting fog, lightning flicker. The images are only loaded while an
              effect is on (WeatherScreen.brs sets their uri), so they don't take graphics memory otherwise. -->
+        <!-- Clouds: a band that drifts slowly sideways; WeatherScreen.brs tints it for overcast, rain, snow and storms -->
+        <Group id="fxCloud" visible="false" opacity="0.85">
+            <Poster translation="[0,120]" width="1920" height="320" />
+            <Poster translation="[-1920,120]" width="1920" height="320" />
+        </Group>
         <Group id="fxRain" visible="false" opacity="0.6">
             <Poster width="1920" height="1080" />
             <Poster translation="[0,1080]" width="1920" height="1080" />
@@ -115,6 +120,9 @@
         <Timer id="flashTimer" duration="10" repeat="false" />
         <Animation id="rainAnim" repeat="true" easeFunction="linear" duration="0.9">
             <Vector2DFieldInterpolator key="[0.0, 1.0]" keyValue="[[0,-1080],[0,0]]" fieldToInterp="fxRain.translation" />
+        </Animation>
+        <Animation id="cloudAnim" repeat="true" easeFunction="linear" duration="140">
+            <Vector2DFieldInterpolator key="[0.0, 1.0]" keyValue="[[0,0],[1920,0]]" fieldToInterp="fxCloud.translation" />
         </Animation>
         <Animation id="fogAnim" repeat="true" easeFunction="linear" duration="90">
             <Vector2DFieldInterpolator key="[0.0, 1.0]" keyValue="[[-1920,0],[0,0]]" fieldToInterp="fxFog.translation" />

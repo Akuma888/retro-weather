@@ -59,6 +59,20 @@ html, body {
 }
 
 /* Weather-reactive background layers, between the backdrop and the panels */
+/* Clouds: a band that drifts slowly sideways; app.js tints it for partly cloudy, overcast, rain, snow and storms */
+.fx-cloud {
+    left: -1920px;
+    top: 120px;
+    width: 3840px;
+    height: 320px;
+    background: url(fx_clouds.png) repeat-x 0 0 / 1920px 320px;
+    animation: clouddrift 140s linear infinite;
+    pointer-events: none;
+}
+@keyframes clouddrift {
+    from { transform: translateX(0); }
+    to { transform: translateX(1920px); }
+}
 .fx-rain {
     left: 0;
     top: 0;

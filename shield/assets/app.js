@@ -1353,16 +1353,22 @@ function onSatTick() {
 
 let flashTimer = null;
 
-// Rain, fog or lightning behind the panels, matching the current conditions
+// Clouds, rain, fog or lightning behind the panels, matching the current conditions
 function setEffects(c) {
     // Engineer's menu preview, or ?wx= in the desktop preview, overrides the real conditions
-    const FX_CODES = { RAIN: 63, 'HEAVY RAIN': 65, FOG: 45, LIGHTNING: 95, NONE: 0 };
+    const FX_CODES = { 'PARTLY CLOUDY': 2, CLOUDY: 3, RAIN: 63, 'HEAVY RAIN': 65, FOG: 45, SNOW: 73, LIGHTNING: 95, NONE: 0 };
     const code = preview.fx !== 'AUTO' ? FX_CODES[preview.fx]
         : TEST.get('wx') ? Number(TEST.get('wx')) : c ? c.weather_code : null;
     const rain = code != null && ((code >= 51 && code <= 67) || (code >= 80 && code <= 82) || code >= 95);
     const heavy = code === 65 || code === 82 || code >= 95;
     const fog = code === 45 || code === 48;
     const storm = code != null && code >= 95;
+    const snow = code != null && ((code >= 71 && code <= 77) || code === 85 || code === 86);
+    // Clouds: light for partly cloudy, gray for overcast and snow, dark under rain, darkest in a storm
+    const sky = storm ? { o: 0.95, b: 0.42 } : rain ? { o: 0.9, b: 0.6 } : snow ? { o: 0.85, b: 0.85 } : code === 3 ? { o: 0.85, b: 0.78 } : code === 2 ? { o: 0.5, b: 1 } : null;
+    const cl = $('fxCloud');
+    cl.style.display = sky ? '' : 'none';
+    if (sky) { cl.style.opacity = sky.o; cl.style.filter = sky.b < 1 ? 'brightness(' + sky.b + ')' : ''; }
     $('fxRain').style.display = rain ? '' : 'none';
     $('fxRain').style.animationDuration = heavy ? '0.55s' : '0.9s';
     $('fxRain').style.opacity = heavy ? 0.9 : 0.6;
@@ -2009,7 +2015,7 @@ const bootShowing = () => $('boot').style.display !== 'none';
 // ---------- engineer's menu ----------
 
 let engOpen = false, engCol = 0, engRow = 0, menuPresses = [];
-const FX_CHOICES = ['AUTO', 'RAIN', 'HEAVY RAIN', 'FOG', 'LIGHTNING', 'NONE'];
+const FX_CHOICES = ['AUTO', 'PARTLY CLOUDY', 'CLOUDY', 'RAIN', 'HEAVY RAIN', 'FOG', 'SNOW', 'LIGHTNING', 'NONE'];
 const SOURCES = [['weather', 'WEATHER'], ['alerts', 'NWS ALERTS'], ['metar', 'METAR'], ['kp', 'KP INDEX'], ['aqi', 'AIR QUALITY'], ['marine', 'MARINE'],
     ['surf', 'SURF ZONE'], ['tropical', 'TROPICAL'], ['regional', 'REGIONAL'], ['tides', 'TIDES'], ['tfrs', 'FAA TFRS'], ['history', 'HIGH SCORES']];
 

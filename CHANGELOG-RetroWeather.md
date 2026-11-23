@@ -7,6 +7,7 @@ Version numbers are shown as the TV reports them: major.minor.build.
 
 | Version | Date | Status on TV |
 |---|---|---|
+| 1.13.1 | 2026-11-23 | Built, **not yet installed or tested** (the Launcher is installed instead) |
 | 1.12.1 | 2026-11-16 | Built, **not yet installed or tested** (the Launcher is installed instead) |
 | 1.11.1 | 2026-11-13 | Built, never installed |
 | 1.10.1 | 2026-11-12 | Built, never installed |
@@ -24,6 +25,11 @@ Version numbers are shown as the TV reports them: major.minor.build.
 | 1.0.1 | 2026-11-05 | Installed and verified |
 
 ---
+
+## 1.13.1 — 2026-11-23
+**Added** (same as Launcher 2.12.1): clouds as a weather effect, also shown for snow.
+
+See CHANGELOG-Launcher.md, 2.12.1, for details.
 
 ## 1.12.1 — 2026-11-16
 **Added and changed** (same as Launcher 2.11.1)

@@ -9,6 +9,7 @@ It follows the phone's **current location** instead of the fixed Milton, FL loca
 
 | Version | Date | Status on phone |
 |---|---|---|
+| 1.6.0 | 2026-11-23 | **Installed on the phone and the tablet**: clouds as a weather effect (and for snow) |
 | 1.5.0 | 2026-11-18 | **Installed now on the phone and the Galaxy Tab A 10.1 tablet** (SM-T510, 192.168.1.237); the tablet lists the screen saver |
 | 1.4.1 | 2026-11-16 | Installed on the phone: adds a DIM NOW switch to the engineer's menu, plus everything in 1.4.0 |
 | 1.4.0 | 2026-11-16 | Built, never installed: dimmer settings, 14-day holiday countdowns with 4 new holidays, High Scores with month and day |
@@ -22,6 +23,20 @@ It follows the phone's **current location** instead of the fixed Milton, FL loca
 | 1.0.0 | 2026-11-09 | Installed; picture pushed to the left on the wide screen (fixed in 1.0.1) |
 
 ---
+
+## 1.6.0 — 2026-11-23
+**Added: clouds behind the panels**
+- A band of clouds drifts slowly across the background, like the rain, fog and lightning effects.
+  - **Partly cloudy:** light white clouds.
+  - **Overcast:** gray clouds.
+  - **Snow:** pale gray clouds. Snow had no effect before.
+  - **Rain and drizzle:** dark clouds over the rain.
+  - **Thunderstorms:** the darkest clouds, with rain and lightning.
+- The engineer's menu **PREVIEW WEATHER FX** now also offers PARTLY CLOUDY, CLOUDY and SNOW.
+
+**Checked: the effects follow the weather**
+- Every weather update re-runs the effects: every 10 minutes, every 2 in storm mode and every 30 at night.
+- Each effect switches off when the weather changes. In the browser preview, stepping through clear, partly cloudy, overcast, fog, drizzle, rain, heavy rain, snow, showers, a thunderstorm and back to clear switched every layer correctly.
 
 ## 1.5.0 — 2026-11-18
 **Added**
