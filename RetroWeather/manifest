@@ -1,6 +1,6 @@
 title=Launcher
 major_version=2
-minor_version=12
+minor_version=13
 build_version=2
 mm_icon_focus_hd=pkg:/images/launcher_icon_hd.png
 mm_icon_focus_fhd=pkg:/images/launcher_icon_fhd.png

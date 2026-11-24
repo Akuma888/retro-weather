@@ -9,6 +9,10 @@ major.minor.build.
 
 | Version | Date | Status on TV |
 |---|---|---|
+| 2.13.2 | 2026-11-24 | **Installed now**, verified on the TV: the three office tiles, Photo Frame shows the USB photo, the radio keeps playing in Retro Weather, settings stick |
+| 2.13.1 | 2026-11-24 | Installed; Photo Frame froze the TV (fixed in 2.13.2) |
+| 2.12.4 | 2026-11-24 | Installed: Office Test with the USB top-level fix; all checks passed |
+| 2.12.3 | 2026-11-24 | Installed: Office Test (M0); everything passed except finding the USB photo |
 | 2.12.2 | 2026-11-24 | Built, **not yet installed**: the tropical outlook map fits inside the panel, plus the clouds from 2.12.1 |
 | 2.12.1 | 2026-11-23 | Built, **not yet installed**: clouds as a weather effect (and for snow) |
 | 2.11.4 | 2026-11-16 | **Installed now**, verified: smooth tide curve, DIM NOW dims right away |
@@ -33,6 +37,26 @@ major.minor.build.
 
 ---
 
+## 2.13.2 — 2026-11-24
+**Added: the office apps' groundwork (milestone M1 of OFFICE-APPS-PLAN.md)**
+- **Three new tiles** after Retro Weather: **IT Ops Board**, **Retro Radio** and **Photo Frame**. Each opens full screen in the Retro Weather style with its own header color, and Back returns home.
+- **Settings menu:** press Down 5 times in any of the three apps. Changes are saved on the TV.
+  - **IT Ops Board:** seconds per page, a chime when something goes red, and **Run the Office Test again**.
+  - **Retro Radio:** office hours, the time the radio stops each day (default 5:00 PM, or OFF).
+  - **Photo Frame:** seconds per slide, shuffle.
+- **Office config file:** RetroWeather\office.local.json (yours, kept out of git) or the sample office.example.json, with cloud services, internal checks, world clocks, slides and radio and photo settings. The IT Ops Board shows which one it read.
+- **Radio:** the player lives in the Launcher itself, so music keeps playing on every screen.
+  - Retro Radio plays SomaFM's Groove Salad for now.
+  - The home screen shows **RADIO: GROOVE SALAD** while it's on.
+  - At the office-hours time the radio stops for the day.
+- **Retro Weather:** while the radio plays, its own music player stays stopped. A Roku app can play only one thing at a time, so even its silent track knocked the radio off. Play/Pause shows "RETRO RADIO IS PLAYING", and its music comes back when the radio stops.
+- **Photo Frame:** finds the photos on a USB stick and shows the first one. The slideshow comes in M4, and the IT Ops Board's pages in M2.
+- **Office Test:** the M0 test moved from its own tile into the IT Ops Board's settings.
+
+**Fixed (2.13.1, found on the TV):** opening Photo Frame froze the TV. Roku only allows reading a USB stick from a background task, so Photo Frame now does it in one (PhotoTask).
+
+## 2.12.4 — 2026-11-24
+**Office Test (temporary, milestone M0):** a test tile that checked, on the TV itself, the status feeds, CISA's vulnerability list, web checks, SomaFM and Radio Browser, both radio streams, and a USB stick. Everything passed once the test read the stick's top level as ext1:/ (2.12.3 used ext1: and found no photos). Results are in OFFICE-APPS-PLAN.md.
 ## 2.12.2 — 2026-11-24
 **Fixed:** on the Tropical Update page, the National Hurricane Center's 7-day outlook map ran past the bottom of the panel, over its border. It's now 795x600, the map's own shape, and sits inside the border with an even margin.
 

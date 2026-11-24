@@ -274,6 +274,12 @@ sub startMusic()
     if not m.top.quiet then applyMusicMode(false)
 end sub
 
+' The radio started or stopped while Retro Weather is open: switch between its music and silence
+sub onRadioOn()
+    if m.top.quiet then return
+    if m.music <> invalid and m.musicMode <> invalid then applyMusicMode(false)
+end sub
+
 sub onQuiet()
     if m.top.quiet
         m.music.control = "stop"
@@ -300,6 +306,13 @@ end function
 
 sub applyMusicMode(announce as boolean)
     mode = m.musicMode
+    ' While Retro Radio plays, Retro Weather's player stays stopped: a Roku app can play only one
+    ' thing at a time, so even the silent track would knock the radio off. The chosen music mode is
+    ' kept for when the radio stops.
+    if m.top.radioOn
+        m.music.control = "stop"
+        return
+    end if
     m.music.control = "stop"
     if mode = "off"
         m.music.contentIsPlaylist = false
@@ -330,6 +343,10 @@ end sub
 
 sub toggleMusic()
     if m.top.quiet then return
+    if m.top.radioOn
+        showToast("RETRO RADIO IS PLAYING")
+        return
+    end if
     list = musicModes()
     idx = 0
     for i = 0 to list.count() - 1

@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<!-- Office apps, milestone M0: a temporary test screen opened from the OFFICE TEST tile.
+     It lists every check with PASS or FAIL, then plays each radio stream for a few seconds
+     and shows the first photo from a USB stick. Back returns to the Launcher. -->
+<component name="OfficeTest" extends="Group">
+    <interface>
+        <function name="shutdown" />
+    </interface>
+    <script type="text/brightscript" uri="pkg:/components/OfficeTest.brs" />
+    <children>
+        <Rectangle width="1920" height="1080" color="0x0A1450FF" />
+        <Rectangle width="1920" height="130" color="0x1E2A8CFF" />
+        <Rectangle translation="[0,130]" width="1920" height="6" color="0xFFC83CFF" />
+        <Label translation="[80,30]" text="OFFICE APPS TEST (M0)" color="0xFFE14AFF">
+            <Font role="font" uri="font:BoldSystemFontFile" size="60" />
+        </Label>
+        <Label id="status" translation="[900,46]" width="940" horizAlign="right" color="0xFFFFFFFF" text="RUNNING CHECKS...">
+            <Font role="font" uri="font:BoldSystemFontFile" size="34" />
+        </Label>
+        <Group id="rows" translation="[80,160]" />
+        <!-- The first USB photo, shown small in the corner once found -->
+        <Rectangle id="photoFrame" translation="[1376,676]" width="468" height="288" color="0x000000FF" visible="false" />
+        <Poster id="photo" translation="[1380,680]" width="460" height="280" loadDisplayMode="scaleToFit" loadWidth="460" loadHeight="280" />
+        <Label translation="[0,1010]" width="1920" horizAlign="center" color="0x8FB6FFFF" text="BACK RETURNS TO THE LAUNCHER  ·  RESULTS ALSO GO TO THE DEBUG CONSOLE (TELNET PORT 8085)">
+            <Font role="font" uri="font:SystemFontFile" size="26" />
+        </Label>
+        <Audio id="player" />
+        <Timer id="listenTimer" duration="12" repeat="false" />
+    </children>
+</component>

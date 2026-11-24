@@ -1,7 +1,18 @@
 <?xml version="1.0" encoding="utf-8" ?>
 <!-- Minimal home launcher: clock, local weather, and a grid of apps -->
 <component name="Launcher" extends="Scene">
+    <interface>
+        <!-- Retro Radio's player lives here, so music keeps playing on every screen.
+             The office apps call radioPlay({name, url, format}) and radioStop(). -->
+        <function name="radioPlay" />
+        <function name="radioStop" />
+        <function name="openOfficeTest" />
+        <field id="radioOn" type="boolean" value="false" />
+        <!-- {name, state, note}: what the radio is doing, for the Radio screen and the home screen -->
+        <field id="radioNow" type="assocarray" />
+    </interface>
     <script type="text/brightscript" uri="pkg:/components/Launcher.brs" />
+    <script type="text/brightscript" uri="pkg:/components/OfficeBasics.brs" />
     <children>
         <!-- Lake-at-sunset photo, cropped to 16:9 with soft shading behind the text -->
         <Poster uri="pkg:/images/launcher_bg_lake.jpg" width="1920" height="1080" />
@@ -30,10 +41,17 @@
             <Label id="appName" translation="[0,972]" width="1920" horizAlign="center" color="0xEEF1F8FF">
                 <Font role="font" uri="font:SystemFontFile" size="40" />
             </Label>
+            <!-- What Retro Radio is playing, when it's on -->
+            <Label id="radioLbl" translation="[146,262]" width="900" color="0xFFC83CFF">
+                <Font role="font" uri="font:BoldSystemFontFile" size="30" />
+            </Label>
         </Group>
 
         <Timer id="clockTimer" duration="1" repeat="true" />
         <Timer id="weatherTimer" duration="600" repeat="true" />
+        <!-- Checks every 30 seconds whether office hours are over and the radio should stop -->
+        <Timer id="officeTimer" duration="30" repeat="true" />
+        <Audio id="radio" />
         <Animation id="focusAnim" duration="0.15" easeFunction="outQuad">
             <Vector2DFieldInterpolator id="growInterp" key="[0.0, 1.0]" keyValue="[[1.0,1.0],[1.07,1.07]]" />
             <Vector2DFieldInterpolator id="shrinkInterp" key="[0.0, 1.0]" keyValue="[[1.07,1.07],[1.0,1.0]]" />

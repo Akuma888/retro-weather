@@ -14,6 +14,9 @@ build/
 *.zip
 *.apk
 
+# The office apps' real settings (internal sites, slides) stay on this PC only
+RetroWeather/office.local.json
+
 # Signing: the keystore and its password stay on this PC only
 signing.local.ps1
 *.keystore

@@ -4,6 +4,8 @@
     <interface>
         <!-- true when running as the screensaver: no music -->
         <field id="quiet" type="boolean" value="false" onChange="onQuiet" />
+        <!-- true while Retro Radio plays (set by the Launcher): Retro Weather's own music stays off -->
+        <field id="radioOn" type="boolean" value="false" onChange="onRadioOn" />
         <function name="shutdown" />
     </interface>
     <script type="text/brightscript" uri="pkg:/components/WeatherScreen.brs" />

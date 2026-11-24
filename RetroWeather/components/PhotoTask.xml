@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<!-- Photo Frame: finds the photos on a USB stick. Roku only allows reading the file system
+     from a task, never on the screen's own thread (that froze the first try at Photo Frame). -->
+<component name="PhotoTask" extends="Task">
+    <interface>
+        <!-- Full paths of the .jpg/.jpeg/.png files found -->
+        <field id="photos" type="array" alwaysNotify="true" />
+    </interface>
+    <script type="text/brightscript" uri="pkg:/components/PhotoTask.brs" />
+</component>

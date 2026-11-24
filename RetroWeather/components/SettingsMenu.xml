@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<!-- The office apps' settings menu (opened with Down pressed 5 times, like Retro Weather's
+     engineer's menu). Up/Down picks a row, Left/Right/OK changes it, Back closes. -->
+<component name="SettingsMenu" extends="Group">
+    <interface>
+        <!-- [{label, key, choices: ["A", "B"], value}]; info: true = shown only; action: true = OK runs it -->
+        <field id="rows" type="array" onChange="build" />
+        <!-- {key, value} after a change, or {key, action: true} when an action row is chosen -->
+        <field id="changed" type="assocarray" alwaysNotify="true" />
+        <field id="closed" type="boolean" alwaysNotify="true" />
+    </interface>
+    <script type="text/brightscript" uri="pkg:/components/SettingsMenu.brs" />
+    <script type="text/brightscript" uri="pkg:/components/OfficeBasics.brs" />
+</component>

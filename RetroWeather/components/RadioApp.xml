@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<!-- Office apps: see OFFICE-APPS-PLAN.md. Opened full screen from its Launcher tile; Back returns. -->
+<component name="RadioApp" extends="Group">
+    <interface>
+        <function name="shutdown" />
+    </interface>
+    <script type="text/brightscript" uri="pkg:/components/RadioApp.brs" />
+    <script type="text/brightscript" uri="pkg:/components/OfficeCommon.brs" />
+    <script type="text/brightscript" uri="pkg:/components/OfficeBasics.brs" />
+    <children>
+        <Timer id="clockTimer" duration="5" repeat="true" />
+    </children>
+</component>

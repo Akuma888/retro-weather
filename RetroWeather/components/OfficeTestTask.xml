@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<!-- Office apps, milestone M0: checks on the TV itself that the data feeds, radio streams and a USB
+     stick will work, before the IT Ops Board, Retro Radio and Photo Frame are built. Temporary. -->
+<component name="OfficeTestTask" extends="Task">
+    <interface>
+        <!-- One finished check: {name, ok, detail}. The screen adds a row for each. -->
+        <field id="row" type="assocarray" alwaysNotify="true" />
+        <!-- What the screen should try itself (it owns the audio player and the photo poster):
+             {mp3, aac, photo} -->
+        <field id="handoff" type="assocarray" />
+        <field id="done" type="boolean" alwaysNotify="true" />
+    </interface>
+    <script type="text/brightscript" uri="pkg:/components/OfficeTestTask.brs" />
+</component>

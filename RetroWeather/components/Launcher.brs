@@ -15,6 +15,9 @@ sub init()
     m.condLbl = m.top.findNode("cond")
     m.alertLbl = m.top.findNode("alert")
     m.appName = m.top.findNode("appName")
+    m.radioLbl = m.top.findNode("radioLbl")
+    m.radio = m.top.findNode("radio")
+    m.officeTimer = m.top.findNode("officeTimer")
     m.clockTimer = m.top.findNode("clockTimer")
     m.weatherTimer = m.top.findNode("weatherTimer")
     m.focusAnim = m.top.findNode("focusAnim")
@@ -31,16 +34,26 @@ sub init()
         {id: "773622", name: "Backdrops"}
     ]
     m.items = [{kind: "weather", id: "", name: "Retro Weather", icon: "pkg:/images/icon_fhd.png"}]
+    ' The office apps: built-in screens like Retro Weather (see OFFICE-APPS-PLAN.md)
+    m.items.push({kind: "office", comp: "OpsBoard", name: "IT Ops Board", icon: "pkg:/images/icon_ops.png"})
+    m.items.push({kind: "office", comp: "RadioApp", name: "Retro Radio", icon: "pkg:/images/icon_radio.png"})
+    m.items.push({kind: "office", comp: "PhotoFrame", name: "Photo Frame", icon: "pkg:/images/icon_frame.png"})
     for each a in apps
         m.items.push({kind: "app", id: a.id, name: a.name, icon: "pkg:/images/app_" + a.id + ".png"})
     end for
     m.tiles = []
     m.focus = 0
     m.weather = invalid
+    m.view = invalid   ' the office app on screen
+    m.test = invalid   ' the Office Test (opened from the IT Ops Board's settings)
     m.lastMinute = -1
 
     m.clockTimer.observeField("fire", "tickClock")
     m.weatherTimer.observeField("fire", "fetchWeather")
+    m.radio.observeField("state", "onRadioState")
+    m.officeTimer.observeField("fire", "onOfficeTimer")
+    m.officeTimer.control = "start"
+    m.top.radioNow = {name: "", state: "stopped", note: ""}
     startHomeTimers()
 
     buildGrid()
@@ -180,6 +193,8 @@ sub activate()
     item = m.items[m.focus]
     if item.kind = "weather"
         openWeather()
+    else if item.kind = "office"
+        openView(item.comp)
     else
         m.appName.text = "Opening " + item.name + "..."
         m.launchName = item.name
@@ -205,6 +220,7 @@ sub openWeather()
     m.weatherTimer.control = "stop"
     m.home.visible = false
     m.weather = m.top.createChild("WeatherScreen")
+    m.weather.radioOn = m.top.radioOn   ' Retro Weather stays quiet while the radio plays
     m.weather.setFocus(true)
 end sub
 
@@ -217,10 +233,123 @@ sub closeWeather()
     m.top.setFocus(true)
 end sub
 
+' ---------- office apps ----------
+
+sub openView(comp as string)
+    if m.view <> invalid then return
+    m.clockTimer.control = "stop"
+    m.weatherTimer.control = "stop"
+    m.home.visible = false
+    m.view = m.top.createChild(comp)
+    m.view.setFocus(true)
+end sub
+
+sub closeView()
+    m.view.callFunc("shutdown")
+    m.top.removeChild(m.view)
+    m.view = invalid
+    m.home.visible = true
+    startHomeTimers()
+    m.top.setFocus(true)
+end sub
+
+' The M0 Office Test, now run from the IT Ops Board's settings to recheck feeds, streams and USB
+function openOfficeTest(params as object) as dynamic
+    if m.test <> invalid then return false
+    radioStop({})   ' the test plays its own streams
+    m.test = m.top.createChild("OfficeTest")
+    m.test.setFocus(true)
+    return true
+end function
+
+sub closeTest()
+    m.test.callFunc("shutdown")
+    m.top.removeChild(m.test)
+    m.test = invalid
+    if m.view <> invalid then m.view.setFocus(true) else m.top.setFocus(true)
+end sub
+
+' ---------- Retro Radio's player (here, so it keeps playing on every screen) ----------
+
+' params: {name, url, format ("mp3", "es.aac-adts" or "hls")}
+function radioPlay(params as object) as dynamic
+    c = CreateObject("roSGNode", "ContentNode")
+    c.url = params.url
+    c.title = params.name
+    c.streamFormat = params.format
+    m.radio.control = "stop"
+    m.radio.content = c
+    m.radio.control = "play"
+    m.top.radioNow = {name: params.name, state: "buffering", note: ""}
+    setRadioOn(true)
+    return true
+end function
+
+function radioStop(params as object) as dynamic
+    m.radio.control = "stop"
+    note = ""
+    if params <> invalid and params.note <> invalid then note = params.note
+    now = m.top.radioNow
+    m.top.radioNow = {name: now.name, state: "stopped", note: note}
+    setRadioOn(false)
+    return true
+end function
+
+sub setRadioOn(isPlaying as boolean)
+    m.top.radioOn = isPlaying
+    if m.weather <> invalid then m.weather.radioOn = isPlaying
+    if isPlaying then m.radioLbl.text = "RADIO: " + UCase(m.top.radioNow.name) else m.radioLbl.text = ""
+end sub
+
+sub onRadioState()
+    s = m.radio.state
+    now = m.top.radioNow
+    if s = "error"
+        print "[Radio] couldn't play "; now.name; ": "; m.radio.errorMsg
+        m.top.radioNow = {name: now.name, state: "error", note: "COULDN'T PLAY THIS STATION"}
+        setRadioOn(false)
+    else if m.top.radioOn
+        m.top.radioNow = {name: now.name, state: s, note: now.note}
+    end if
+end sub
+
+' Office hours: at the stop time chosen in Retro Radio's settings, the radio stops for the day
+sub onOfficeTimer()
+    if not m.top.radioOn then return
+    stopAt = settingGet("radio_stop", "5:00 PM")
+    if stopAt = "OFF" then return
+    stopMins = clockMinutes(stopAt)
+    dt = CreateObject("roDateTime")
+    dt.ToLocalTime()
+    nowMins = dt.GetHours() * 60 + dt.GetMinutes()
+    ' Only in the half hour after the stop time, so starting the radio later in the evening still works
+    if nowMins >= stopMins and nowMins < stopMins + 30 then radioStop({note: "STOPPED FOR THE DAY AT " + stopAt})
+end sub
+
+' "5:30 PM" -> minutes after midnight
+function clockMinutes(t as string) as integer
+    parts = t.Split(" ")
+    hm = parts[0].Split(":")
+    h = Int(Val(hm[0])) mod 12
+    if parts.count() > 1 and UCase(parts[1]) = "PM" then h = h + 12
+    return h * 60 + Int(Val(hm[1]))
+end function
 ' ---------- remote ----------
 
 function onKeyEvent(key as string, press as boolean) as boolean
     if not press then return false
+    if m.test <> invalid
+        if key = "back" then closeTest()
+        return true
+    end if
+    if m.view <> invalid
+        ' Keys the app didn't use come here: Back closes it
+        if key = "back"
+            closeView()
+            return true
+        end if
+        return false
+    end if
     if m.weather <> invalid
         if key = "back"
             closeWeather()
