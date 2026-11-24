@@ -93,10 +93,10 @@ const SONGS = [
     { src: 'music4.m4a', name: 'THE ROOM BEHIND THE RADAR ROOM' },
     { src: 'music5.m4a', name: 'PIXEL PRESSURE SYSTEM', arcade: true }   // Arcade Mode's chiptune
 ];
-// Play/Pause cycles: all songs (taking turns) > off > song 1 > ... > song 4 (5 in Arcade Mode) > ...
+// Play/Pause cycles: all songs (taking turns) > Retro Radio > off > song 1 > ... > song 4 (5 in Arcade Mode) > ...
 // (A saved choice of a removed song falls back to all songs, or off on the phone.)
 function musicModes() {
-    return ['all', 'off'].concat(SONGS.map((s, i) => String(i + 1)).filter((k, i) => settings.arcade || !SONGS[i].arcade));
+    return ['all', 'radio', 'off'].concat(SONGS.map((s, i) => String(i + 1)).filter((k, i) => settings.arcade || !SONGS[i].arcade));
 }
 
 const WHITE = '#ffffff', YELLOW = '#ffe14a', CYAN = '#7fe3ff', RED = '#ff5a4a', GREEN = '#5be37d';
@@ -1229,9 +1229,10 @@ function renderTicker(r, droneLevel) {
     if (r.surf && !r.surf.stale && r.surf.rip) t += ' ... RIP CURRENT RISK ' + r.surf.rip;
     if (r.tropical && r.tropical.storms.length) t += ' ... ' + r.tropical.storms.length + ' ACTIVE ATLANTIC TROPICAL SYSTEM(S)';
     t += ' ... UPDATED ' + timeNow() + (DEVICE_LOCATION
-        ? ' ... SWIPE TO CHANGE PAGES, DOUBLE-TAP TO REFRESH, TAP ♪ FOR MUSIC ...'
-        : ' ... LEFT/RIGHT CHANGE PAGES, OK REFRESHES, PLAY/PAUSE FOR MUSIC ...');
-    setTicker(t);
+        ? ' ... SWIPE TO CHANGE PAGES, DOUBLE-TAP TO REFRESH, TAP ♪ FOR MUSIC, FM FOR RETRO RADIO ...'
+        : ' ... LEFT/RIGHT CHANGE PAGES, OK REFRESHES, HOLD OK FOR RETRO RADIO, PLAY/PAUSE FOR MUSIC ...');
+    tickerBase = t;
+    setTicker(withRadio(t));
 }
 
 // ---------- radar ----------
@@ -1698,8 +1699,14 @@ function showPage(i) {
 }
 
 let tickerAnim = null;
+// Retro Radio's line joins the weather ticker (tickerBase) at the end of a pass (updateRadioLine)
+let tickerBase = null, tickerShown = '', tickerNext = null, tickerSwap = null;
 
 function setTicker(text) {
+    tickerShown = text;
+    tickerNext = null;
+    clearTimeout(tickerSwap);
+    tickerSwap = null;
     const t = $('ticker');
     t.textContent = text + ' '.repeat(10);
     const w = t.offsetWidth;
@@ -1747,6 +1754,9 @@ function nextSongIdx(i) {
 function applyMusicMode(announce) {
     const mode = musicMode;
     audio.pause();
+    // The radio and the songs never play at the same time
+    if (mode === 'radio') { radioStart(radioStation); return; }
+    radioStopAudio();
     if (mode === 'off') {
         if (announce) showToast('MUSIC OFF');
         return;
@@ -1776,12 +1786,419 @@ function toggleMusic() {
     applyMusicMode(true);
 }
 
-window.onAppPause = () => { appPaused = true; audio.pause(); };
+window.onAppPause = () => { appPaused = true; audio.pause(); radio.pause(); };
 window.onAppResume = () => {
     if (!appPaused) return;
     appPaused = false;
-    if (musicMode !== 'off') audio.play().catch(() => {});
+    // A live stream picks up where the station is now, not where it was paused
+    if (musicMode === 'radio') radioStart(radioStation);
+    else if (musicMode !== 'off') audio.play().catch(() => {});
 };
+
+// ---------- Retro Radio ----------
+// The Roku Launcher's Retro Radio: SomaFM's stations, 6 presets, and the free Radio Browser directory
+// by genre. It's one of the Play/Pause music choices, plays only while Retro Weather is on screen,
+// and the ticker names the station and song. Hold OK (Shield) or tap FM (phone) for the picker.
+
+const radio = new Audio();
+const RADIO_GENRES = ['JAZZ', 'LOUNGE', 'CLASSICAL', 'AMBIENT', 'CHILLOUT', 'BLUES', 'ROCK', '80S', 'OLDIES', 'COUNTRY', 'SOUL', 'NEWS'];
+const RADIO_TABS = ['SOMAFM', 'PRESETS', 'GENRES'];
+// Office hours: the radio stops for the day at this time (OFF at home by default)
+const RADIO_STOPS = ['OFF', '2:00 PM', '2:30 PM', '3:00 PM', '3:30 PM', '4:00 PM', '4:30 PM', '5:00 PM', '5:30 PM',
+    '6:00 PM', '7:00 PM', '8:00 PM', '9:00 PM', '10:00 PM', '11:00 PM'];
+const RADIO_ROWS = 10;   // stations on screen at once
+const RADIO_MAX_PRESETS = 6;
+const FIRST_STATION = 'groovesalad';
+
+function loadJson(key, fallback) {
+    try { return JSON.parse(store(key)) || fallback; } catch (e) { return fallback; }
+}
+
+let radioStation = loadJson('radioLast', null);   // {id, name, genre, note, pls (SomaFM) or url (directory)}
+let radioPresets = loadJson('radioPresets', []);
+let radioStopAt = RADIO_STOPS.includes(store('radioStop')) ? store('radioStop') : 'OFF';
+let radioState = 'off';   // off, starting, playing, error
+let radioSong = '';
+let radioPlayId = 0;   // bumped on every start/stop, so a slow lookup for an old station is ignored
+let songTimer = null;
+let somaList = null, genreList = [], genreName = '';
+let radioOpen = false, radioTab = 0, radioSel = 0, radioFirst = 0, radioMsg = '';
+
+function oneLine(s) {
+    s = String(s || '').replace(/\s+/g, ' ').trim();
+    return s.length > 64 ? s.slice(0, 61) + '...' : s;
+}
+
+// SomaFM's stations, most listeners first; each plays from its MP3 playlist
+async function loadSoma() {
+    if (somaList) return somaList;
+    const j = await getJson('https://somafm.com/channels.json');
+    if (!j || !j.channels) return null;
+    somaList = j.channels.map(c => {
+        const pl = (c.playlists || []).find(q => q.format === 'mp3');
+        return pl && {
+            id: c.id, name: String(c.title).toUpperCase(), genre: String(c.genre || '').replace(/\|/g, ', ').toUpperCase(),
+            listeners: Number(c.listeners) || 0, note: oneLine(c.description).toUpperCase(), pls: pl.url
+        };
+    }).filter(Boolean).sort((a, b) => b.listeners - a.listeners);
+    return somaList;
+}
+
+// The 40 most-played Radio Browser stations for a genre, MP3 and AAC only (HLS isn't sure to play here)
+async function loadGenre(tag) {
+    const j = await getJson('https://de1.api.radio-browser.info/json/stations/search?tag=' + encodeURIComponent(tag.toLowerCase()) +
+        '&limit=80&hidebroken=true&order=clickcount&reverse=true');
+    if (!Array.isArray(j)) return null;
+    const out = [];
+    for (const s of j) {
+        const codec = String(s.codec || '').toUpperCase(), u = String(s.url_resolved || '');
+        if (!u || s.hls === 1 || /\.m3u8(\?|$)/i.test(u) || !(codec === 'MP3' || codec.startsWith('AAC'))) continue;
+        out.push({
+            id: 'rb:' + s.stationuuid, name: oneLine(s.name).toUpperCase(), genre: tag,
+            note: ((s.countrycode || '') + '  ' + codec + (s.bitrate ? ' ' + s.bitrate + ' KBPS' : '')).trim(), url: u
+        });
+        if (out.length >= 40) break;
+    }
+    return out;
+}
+
+// Plays a station (or, with none yet, SomaFM's Groove Salad)
+async function radioStart(st) {
+    const id = ++radioPlayId;
+    audio.pause();
+    radioState = 'starting';
+    radioSong = '';
+    clearInterval(songTimer);
+    songTimer = null;
+    if (!st) {
+        const list = await loadSoma();
+        if (id !== radioPlayId) return;
+        st = list && (list.find(s => s.id === FIRST_STATION) || list[0]);
+        if (!st) { radioFailed('COULDN\'T REACH SOMAFM'); return; }
+    }
+    radioStation = st;
+    store('radioLast', JSON.stringify(st));
+    updateRadioLine();
+    renderRadio();
+    let url = st.url;
+    if (!url && st.pls) {
+        const m = /^File1=(.+)$/mi.exec(await get(st.pls));
+        url = m ? m[1].trim() : '';
+    }
+    if (id !== radioPlayId) return;   // another station was picked meanwhile
+    if (!url) { radioFailed('COULDN\'T PLAY THIS STATION'); return; }
+    radio.src = url;
+    radio.play().catch(e => { if (id === radioPlayId && e.name !== 'AbortError') { log('radio: ' + e); radioFailed('COULDN\'T PLAY THIS STATION'); } });
+    showToast('RETRO RADIO: ' + st.name);
+    fetchRadioSong();
+    songTimer = setInterval(fetchRadioSong, 20000);
+}
+
+function radioStopAudio() {
+    radioPlayId++;
+    if (radioState === 'off') return;
+    radioState = 'off';
+    radioSong = '';
+    clearInterval(songTimer);
+    songTimer = null;
+    radio.pause();
+    radio.removeAttribute('src');
+    radio.load();
+    updateRadioLine();
+    renderRadio();
+}
+
+function radioFailed(msg) {
+    radioState = 'error';
+    clearInterval(songTimer);
+    songTimer = null;
+    showToast(msg);
+    updateRadioLine();
+    renderRadio();
+}
+
+radio.addEventListener('playing', () => { if (radioState === 'starting') { radioState = 'playing'; renderRadio(); } });
+radio.addEventListener('error', () => {
+    if (radioState === 'off' || !radio.getAttribute('src')) return;
+    log('radio error: ' + (radio.error ? radio.error.code : '?'));
+    radioFailed('COULDN\'T PLAY THIS STATION');
+});
+
+// What song is on, for SomaFM stations (the directory's stations don't say)
+async function fetchRadioSong() {
+    const st = radioStation;
+    if (musicMode !== 'radio' || appPaused || !st || st.id.startsWith('rb:')) return;
+    const r = await httpGet('https://somafm.com/songs/' + st.id + '.json');
+    if (r.code !== 200 || radioStation !== st || musicMode !== 'radio') return;
+    try {
+        const s = JSON.parse(r.body).songs[0];
+        const song = s && s.artist ? (s.artist + ' - ' + s.title).toUpperCase() : '';
+        if (song !== radioSong) { radioSong = song; updateRadioLine(); renderRadio(); }
+    } catch (e) { /* no song info this time */ }
+}
+
+// "NOW ON RETRO RADIO: GROOVE SALAD ... NOW PLAYING: ARTIST - TITLE", or '' when the radio is off
+function radioLine() {
+    if (musicMode !== 'radio' || !radioStation || radioState === 'off' || radioState === 'error') return '';
+    return 'NOW ON RETRO RADIO: ' + radioStation.name + (radioSong ? ' ... NOW PLAYING: ' + radioSong : '');
+}
+
+function withRadio(t) {
+    const line = radioLine();
+    return line ? t.replace(/ \.\.\.$/, '') + ' ... ' + line + ' ...' : t;
+}
+
+// The station or song changed: the new text joins the ticker when this pass ends, so it doesn't jump.
+// Not while a status message ("PLEASE STAND BY", "UPDATE FAILED") is scrolling.
+function updateRadioLine() {
+    if (tickerBase === null || !tickerShown.startsWith(tickerBase)) return;
+    const next = withRadio(tickerBase);
+    tickerNext = next === tickerShown ? null : next;
+    if (!tickerNext || tickerSwap || !tickerAnim) return;
+    const dur = tickerAnim.effect.getTiming().duration;
+    const left = dur - ((tickerAnim.currentTime || 0) % dur);
+    tickerSwap = setTimeout(() => {
+        tickerSwap = null;
+        const t = tickerNext;
+        tickerNext = null;
+        if (t && t !== tickerShown) setTicker(t);
+    }, left);
+}
+
+// Picks a station from the picker or the presets, turning the radio on if it was off
+function chooseStation(st) {
+    if (musicMode !== 'radio') { musicMode = 'radio'; store('musicMode', 'radio'); }
+    radioStart(st);
+}
+
+function togglePreset(st) {
+    const i = radioPresets.findIndex(p => p.id === st.id);
+    if (i >= 0) {
+        radioPresets.splice(i, 1);
+        showToast('REMOVED FROM PRESETS: ' + st.name);
+    } else if (radioPresets.length >= RADIO_MAX_PRESETS) {
+        showToast('PRESETS ARE FULL: REMOVE ONE FIRST');
+        return;
+    } else {
+        radioPresets.push(st);
+        showToast('ADDED TO PRESETS: ' + st.name);
+    }
+    store('radioPresets', JSON.stringify(radioPresets));
+}
+
+// Rewind/Fast-forward: the previous or next preset
+function stepPreset(dir) {
+    if (!radioPresets.length) { showToast(DEVICE_LOCATION ? 'NO PRESETS YET: TAP FM FOR RETRO RADIO' : 'NO PRESETS YET: HOLD OK FOR RETRO RADIO'); return; }
+    const n = radioPresets.length;
+    let i = radioStation ? radioPresets.findIndex(p => p.id === radioStation.id) : -1;
+    i = i < 0 ? (dir > 0 ? 0 : n - 1) : (i + dir + n) % n;
+    chooseStation(radioPresets[i]);
+}
+
+// Office hours: in the half hour after the stop time the radio turns off for the day
+// (only that half hour, so turning it back on later in the evening still works)
+function checkRadioStop() {
+    if (musicMode !== 'radio' || radioStopAt === 'OFF') return;
+    const [hm, ap] = radioStopAt.split(' ');
+    const [h, mins] = hm.split(':').map(Number);
+    const stop = (h % 12 + (ap === 'PM' ? 12 : 0)) * 60 + mins;
+    const d = new Date(), now = d.getHours() * 60 + d.getMinutes();
+    if (now < stop || now >= stop + 30) return;
+    musicMode = 'off';
+    store('musicMode', 'off');
+    applyMusicMode(false);
+    showToast('RETRO RADIO STOPPED FOR THE DAY AT ' + radioStopAt);
+}
+setInterval(checkRadioStop, 30000);
+
+// ---------- Retro Radio picker ----------
+
+function radioItems() {
+    if (radioTab === 0) return somaList || [];
+    if (radioTab === 1) return radioPresets;
+    if (!genreName) return RADIO_GENRES.map(g => ({ id: 'genre', name: g, note: 'FROM THE FREE RADIO BROWSER DIRECTORY' }));
+    return genreList;
+}
+
+function openRadio() {
+    if (engOpen) closeEng();
+    radioOpen = true;
+    if (window.Android && Android.setMenuOpen) Android.setMenuOpen(true);
+    $('radio').style.display = '';
+    radioTab = 0;
+    radioMsg = somaList ? '' : 'TUNING IN TO SOMAFM...';
+    selectPlaying();
+    renderRadio();
+    if (!somaList) {
+        loadSoma().then(list => {
+            radioMsg = list ? '' : 'COULDN\'T REACH SOMAFM';
+            if (radioTab === 0) selectPlaying();
+            renderRadio();
+        });
+    }
+}
+
+function closeRadio() {
+    radioOpen = false;
+    if (window.Android && Android.setMenuOpen) Android.setMenuOpen(false);
+    $('radio').style.display = 'none';
+}
+
+// Starts the list on the station that's playing
+function selectPlaying() {
+    const items = radioItems();
+    const i = radioStation ? items.findIndex(s => s.id === radioStation.id) : -1;
+    radioSel = Math.max(0, i);
+    radioFirst = Math.max(0, radioSel - Math.floor(RADIO_ROWS / 2));
+}
+
+function radioScroll(by) {
+    const n = radioItems().length;
+    radioSel = Math.max(0, Math.min(n - 1, radioSel + by));
+    if (radioSel < radioFirst) radioFirst = radioSel;
+    if (radioSel >= radioFirst + RADIO_ROWS) radioFirst = radioSel - RADIO_ROWS + 1;
+    renderRadio();
+}
+
+function radioSetTab(t) {
+    radioTab = (t + RADIO_TABS.length) % RADIO_TABS.length;
+    radioMsg = radioTab === 1 && !radioPresets.length ? (DEVICE_LOCATION ? 'NO PRESETS YET: TAP THE STATION THAT\'S PLAYING TO ADD IT' : 'NO PRESETS YET: PRESS OK ON THE STATION THAT\'S PLAYING TO ADD IT') : '';
+    selectPlaying();
+    renderRadio();
+}
+
+// OK (or a tap) on a list row
+function radioChoose(it) {
+    if (!it) return;
+    if (it.id === 'genre') {
+        const tag = it.name;
+        genreName = tag;
+        genreList = [];
+        radioMsg = 'LOADING ' + tag + ' STATIONS...';
+        radioSel = 0;
+        radioFirst = 0;
+        renderRadio();
+        loadGenre(tag).then(list => {
+            if (genreName !== tag) return;
+            genreList = list || [];
+            radioMsg = !list ? 'COULDN\'T REACH THE STATION DIRECTORY' : list.length ? '' : 'NO PLAYABLE STATIONS FOR ' + tag;
+            renderRadio();
+        });
+        return;
+    }
+    // OK again on the station that's playing adds it to the presets, or takes it off
+    if (musicMode === 'radio' && radioStation && radioStation.id === it.id && radioState !== 'error') {
+        togglePreset(it);
+        if (radioTab === 1) radioScroll(0); else renderRadio();
+        return;
+    }
+    chooseStation(it);
+}
+
+function radioKey(name) {
+    if (name === 'back' || name === 'menu') {
+        if (radioTab === 2 && genreName) { genreName = ''; radioMsg = ''; selectPlaying(); renderRadio(); }
+        else closeRadio();
+    } else if (name === 'up') radioScroll(-1);
+    else if (name === 'down') radioScroll(1);
+    else if (name === 'left') radioSetTab(radioTab - 1);
+    else if (name === 'right') radioSetTab(radioTab + 1);
+    else if (name === 'ok') radioChoose(radioItems()[radioSel]);
+    else if (name === 'play') { toggleRadio(); renderRadio(); }
+    else if (name === 'rew' || name === 'ff') stepPreset(name === 'ff' ? 1 : -1);
+}
+
+// Play/Pause inside the picker: the radio off, or back on with the last station
+function toggleRadio() {
+    if (musicMode === 'radio') { musicMode = 'off'; store('musicMode', 'off'); applyMusicMode(true); }
+    else chooseStation(radioStation);
+}
+
+function renderRadio() {
+    if (!radioOpen) return;
+    const e = $('radio');
+    e.textContent = '';
+    const tap = (el, act) => { el.dataset.act = act; el.style.pointerEvents = 'auto'; return el; };
+    label(e, 0, 14, 48, YELLOW, 1680, 'center').textContent = 'RETRO RADIO';
+    if (DEVICE_LOCATION) tap(label(e, 1460, 18, 36, WHITE, 190, 'right'), 'close').textContent = 'X CLOSE';
+    RADIO_TABS.forEach((t, i) => {
+        const x = 390 + i * 310, sel = i === radioTab;
+        if (sel) box(e, x, 118, 280, 5, YELLOW);
+        tap(label(e, x, 76, 36, sel ? YELLOW : CYAN, 280, 'center'), 'tab' + i).textContent = t;
+    });
+    const items = radioItems();
+    if (items.length) {
+        const last = Math.min(items.length, radioFirst + RADIO_ROWS);
+        const where = radioTab === 2 && genreName ? genreName + '  ' : '';
+        label(e, 1180, 84, 24, CYAN, 460, 'right').textContent = where + (radioFirst + 1) + '-' + last + ' OF ' + items.length;
+    }
+    for (let r = 0; r < RADIO_ROWS; r++) {
+        const i = radioFirst + r, it = items[i];
+        if (!it) break;
+        const y = 138 + r * 44, sel = i === radioSel;
+        const on = musicMode === 'radio' && radioStation && radioStation.id === it.id;
+        tap(box(e, 20, y, 1640, 44, sel ? YELLOW : 'transparent'), 'row' + i);
+        const nm = tap(label(e, 40, y + 4, 32, sel ? '#101030' : on ? YELLOW : WHITE, 820), 'row' + i);
+        nm.classList.remove('sh');
+        nm.textContent = (on ? '♪ ' : '') + it.name;
+        const nt = tap(label(e, 880, y + 9, 24, sel ? '#101030' : CYAN, 760, 'right'), 'row' + i);
+        nt.classList.remove('sh');
+        nt.textContent = it.genre && it.id !== 'genre' && radioTab !== 2 ? it.genre : it.note || '';
+    }
+    if (radioMsg) label(e, 0, items.length ? 600 : 330, 36, items.length ? CYAN : WHITE, 1680, 'center').textContent = radioMsg;
+
+    // Now playing
+    const np = box(e, 20, 586, 1640, 140, 'rgba(5,10,48,.92)');
+    np.style.border = '3px solid ' + YELLOW;
+    const st = radioStation;
+    const on = musicMode === 'radio';
+    const state = !on || !st ? 'RADIO OFF' : radioState === 'starting' ? 'TUNING IN: ' + st.name : radioState === 'error' ? 'COULDN\'T PLAY: ' + st.name : 'NOW PLAYING: ' + st.name;
+    label(e, 44, 596, 36, on && radioState !== 'error' ? YELLOW : radioState === 'error' && on ? RED : WHITE, 1590).textContent = state;
+    const preset = on && st ? radioPresets.findIndex(p => p.id === st.id) : -1;
+    const detail = !on || !st ? (st ? 'LAST STATION: ' + st.name : 'PICK A STATION TO START') :
+        radioSong ? radioSong : st.note || st.genre || '';
+    label(e, 44, 642, 30, WHITE, 1590).textContent = detail + (preset >= 0 ? '    (PRESET ' + (preset + 1) + ')' : '');
+    label(e, 44, 684, 22, CYAN, 1590).textContent = DEVICE_LOCATION
+        ? 'TAP A STATION TO PLAY - TAP IT AGAIN: ADD/REMOVE PRESET - SWIPE UP/DOWN: SCROLL - X: CLOSE'
+        : 'OK PLAYS - OK AGAIN: ADD/REMOVE PRESET - LEFT/RIGHT: LISTS - PLAY/PAUSE: RADIO ON/OFF - REW/FF: PRESETS - BACK: CLOSE';
+}
+
+// Phone: taps on tabs, rows and X; swipe up/down scrolls the list
+function setupRadioTouch() {
+    const e = $('radio');
+    let start = null;
+    e.addEventListener('touchstart', ev => {
+        const t = ev.changedTouches[0];
+        start = { x: t.clientX, y: t.clientY, scale: e.getBoundingClientRect().width / 1680 };
+    }, { passive: true });
+    e.addEventListener('touchend', ev => {
+        ev.stopPropagation();
+        ev.preventDefault();
+        if (!start) return;
+        const t = ev.changedTouches[0];
+        const dy = (t.clientY - start.y) / start.scale, dx = (t.clientX - start.x) / start.scale;
+        start = null;
+        if (Math.abs(dy) > 40 && Math.abs(dy) > Math.abs(dx)) {
+            // Drag up to see further down the list
+            const rows = Math.round(-dy / 44);
+            const n = radioItems().length;
+            radioFirst = Math.max(0, Math.min(Math.max(0, n - RADIO_ROWS), radioFirst + rows));
+            radioSel = Math.max(radioFirst, Math.min(radioFirst + RADIO_ROWS - 1, radioSel));
+            renderRadio();
+            return;
+        }
+        if (Math.abs(dx) > 15 || Math.abs(dy) > 15) return;
+        const el = ev.target.closest && ev.target.closest('[data-act]');
+        const act = el ? el.dataset.act : '';
+        if (act === 'close') closeRadio();
+        else if (act.startsWith('tab')) radioSetTab(Number(act.slice(3)));
+        else if (act.startsWith('row')) {
+            radioSel = Number(act.slice(3));
+            radioChoose(radioItems()[radioSel]);
+            renderRadio();
+        }
+    });
+}
 
 // ---------- alert chime and speech ----------
 
@@ -1804,6 +2221,7 @@ function announceNewAlerts(alerts) {
 function announce(speech, withChime = true) {
     log('announcing: ' + speech);
     audio.muted = true;
+    radio.muted = true;
     if (withChime) {
         chime.currentTime = 0;
         chime.play().catch(() => {});
@@ -1811,12 +2229,13 @@ function announce(speech, withChime = true) {
     // Let the chime finish, then speak; the music comes back when speech ends (or after 40 s regardless)
     setTimeout(() => { if (window.Android) Android.speak(speech); else window.onSpeechDone(); }, withChime ? 2200 : 400);
     clearTimeout(unmuteTimer);
-    unmuteTimer = setTimeout(() => { audio.muted = false; }, 40000);
+    unmuteTimer = setTimeout(() => { audio.muted = false; radio.muted = false; }, 40000);
 }
 
 window.onSpeechDone = () => {
     clearTimeout(unmuteTimer);
     audio.muted = false;
+    radio.muted = false;
 };
 
 // ---------- data refresh ----------
@@ -1907,6 +2326,14 @@ function setupTouch() {
     });
     btn.textContent = '♪';
     $('stage').appendChild(btn);
+    const fm = btn.cloneNode();
+    fm.style.left = '1696px';
+    fm.style.fontSize = '44px';
+    fm.textContent = 'FM';
+    $('stage').appendChild(fm);
+    fm.addEventListener('touchstart', e => e.stopPropagation(), { passive: true });
+    fm.addEventListener('touchend', e => { e.stopPropagation(); e.preventDefault(); if (!engOpen) openRadio(); });
+    setupRadioTouch();
     let pressTimer = null, longPress = false;
     btn.addEventListener('touchstart', e => {
         e.stopPropagation();
@@ -1932,7 +2359,7 @@ function setupTouch() {
         const t = e.changedTouches[0];
         const dx = t.clientX - start.x, dy = t.clientY - start.y;
         start = null;
-        if (engOpen) return;   // the menu's rows handle their own taps
+        if (engOpen || radioOpen) return;   // the menu's rows and the radio picker handle their own taps
         if (bootShowing()) { endBoot(); return; }
         // Konami Code on the phone: swipe up, up, down, down, left, right, left, right, then tap twice
         if (Math.abs(dy) > 50 && Math.abs(dy) > Math.abs(dx)) { konamiStep(dy < 0 ? 'up' : 'down'); return; }
@@ -2044,6 +2471,8 @@ function engItems() {
         { label: 'TEST HOURLY VOICE', value: () => '', act: () => { if (data) speakTime(new Date()); } },
         { label: 'TEST ALERT CHIME', value: () => '', act: () => announce('This is a test of the Retro Weather alert system. This is only a test.') },
         { label: 'REFRESH DATA NOW', value: () => '', act: () => refresh(true) },
+        { label: 'RETRO RADIO', value: () => musicMode === 'radio' && radioStation ? radioStation.name : 'OFF', act: () => { closeEng(); openRadio(); } },
+        { label: 'RADIO STOPS AT', value: () => radioStopAt, act: () => { radioStopAt = cycle(RADIO_STOPS, radioStopAt); store('radioStop', radioStopAt); } },
         { label: 'CLOSE MENU', value: () => '', act: () => closeEng() }
     ];
     const right = ALL_PAGES.concat('scores').map(k => ({
@@ -2104,12 +2533,14 @@ function renderEng() {
         (nextRefreshAt ? to12(nextRefreshAt.getHours(), nextRefreshAt.getMinutes()) : '--') +
         (DEVICE_LOCATION ? '    TAP = SELECT, HOLD = CHANGE, BACK = CLOSE' : '    BACK = CLOSE');
     const cols = engItems();
+    // Rows shrink a little when a column is long, so all of them fit above the panel's bottom edge
+    const step = Math.min(33, Math.floor(464 / Math.max(cols[0].length, cols[1].length)));
     cols.forEach((items, c) => {
         label(e, 40 + c * 820, 228, 28, YELLOW, 780).textContent = c ? 'PAGES IN THE ROTATION' : 'SETTINGS AND TESTS';
         items.forEach((it, r) => {
-            const y = 266 + r * 33, x = 40 + c * 820;
+            const y = 266 + r * step, x = 40 + c * 820;
             const sel = c === engCol && r === engRow;
-            const row = box(e, x - 10, y - 1, 790, 33, sel ? YELLOW : 'transparent');
+            const row = box(e, x - 10, y - 1, 790, step, sel ? YELLOW : 'transparent');
             if (sel) row.dataset.sel = '1';
             const name = label(e, x, y, 26, sel ? '#101030' : WHITE, 560);
             name.classList.remove('sh');
@@ -2203,6 +2634,7 @@ function menuPress() {
 window.onRemote = name => {
     // The engineer's menu and the boot screen take every button while they're up
     if (engOpen) { engKey(name); return; }
+    if (radioOpen) { radioKey(name); return; }
     if (bootShowing()) { endBoot(); return; }
     // Down 5 times quickly also opens the menu (the Shield often keeps its Menu button for itself).
     // The cheat code only has two Downs, so it never trips this.
@@ -2210,7 +2642,9 @@ window.onRemote = name => {
     if (konamiStep(name)) return;
     if (name === 'menu') { menuPress(); return; }
     if (name === 'eng') { openEng(); return; }
+    if (name === 'radio') { openRadio(); return; }
     if (name === 'play') { toggleMusic(); return; }
+    if (name === 'rew' || name === 'ff') { stepPreset(name === 'ff' ? 1 : -1); return; }
     if (name === 'test') {
         showToast('ALERT SYSTEM TEST');
         announce('This is a test of the Retro Weather alert system. This is only a test.');
@@ -2230,7 +2664,7 @@ window.onRemote = name => {
 // Keyboard equivalents for previewing in a desktop browser
 document.addEventListener('keydown', e => {
     const map = { ArrowLeft: 'left', ArrowRight: 'right', ArrowUp: 'up', ArrowDown: 'down', Enter: 'ok', ' ': 'play', MediaPlayPause: 'play',
-        t: 'test', b: 'rew', a: 'ff', m: 'menu', Escape: 'back' };
+        t: 'test', b: 'rew', a: 'ff', m: 'menu', r: 'radio', Escape: 'back' };
     if (map[e.key] && !window.Android) { window.onRemote(map[e.key]); e.preventDefault(); }
 });
 

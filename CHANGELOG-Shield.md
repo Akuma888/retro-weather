@@ -11,7 +11,8 @@ without Android Studio.
 
 | Version | Date | Status on Shield |
 |---|---|---|
-| 1.5.1 | 2026-11-24 | Built, **not yet installed**: Shield 1 didn't answer; Shield 2 refused the connection (network debugging may be off). Tropical map fix plus the 1.5.0 clouds |
+| 1.7.0 | 2026-11-24 | **Installed now on both Shields**; verified on Shield 1: hold OK opens Retro Radio, stations play and the ticker names them. Includes the 1.5.x clouds and tropical map fix |
+| 1.5.1 | 2026-11-24 | Built, never installed (both Shields were unreachable; included in 1.7.0): tropical map fix plus the 1.5.0 clouds |
 | 1.5.0 | 2026-11-23 | Built, **not yet installed**: both Shields were off the network. Clouds as a weather effect (and for snow); see CHANGELOG-Launcher.md 2.12.1 |
 | 1.4.1 | 2026-11-17 | **Installed now on both Shields** (both report 1.4.1; not yet opened on them): DIM NOW switch, plus everything in 1.4.0 |
 | 1.4.0 | 2026-11-16 | Built, never installed: dimmer settings, 14-day holiday countdowns with 4 new holidays, High Scores with month and day |
@@ -25,6 +26,17 @@ without Android Studio.
 | 1.0.0 | 2026-11-06 | Installed; images and music missing, screen zoomed (fixed in 1.0.1) |
 
 ---
+
+## 1.7.0 — 2026-11-24
+**Added: Retro Radio** (see RADIO-ANDROID-PLAN.md), the Roku Launcher's radio inside Retro Weather.
+- **Stations:** SomaFM's stations (most listeners first), up to 6 presets saved on the device, and 12 genres from the free Radio Browser directory (MP3 and AAC stations only).
+- **Plays only while Retro Weather is on screen.** It pauses when you leave and tunes back in, live, when you return. The radio and the built-in songs never play at the same time, and alerts mute the radio while they're read out.
+- **Ticker:** adds "NOW ON RETRO RADIO: [station] ... NOW PLAYING: [artist - title]" (songs for SomaFM stations, checked every 20 seconds). New text joins at the end of a pass, so it doesn't jump.
+- **Play/Pause** cycles All Songs, **Retro Radio** (the last station), Off, then each song.
+- **Office hours:** the engineer's menu's **RADIO STOPS AT** turns the radio off for the day at a set time (OFF by default, or 2:00 PM to 11:00 PM). It also has a **RETRO RADIO** row that opens the picker.
+- The page sends no Referer header, which SomaFM's streams turn away from local pages.
+- **Remote:** hold **OK** for about a second to open the station picker (a short press still refreshes). Left/Right switch lists, Up/Down scroll, OK plays, OK again on the playing station adds or removes a preset, Rewind/Fast-forward step through presets, Back closes.
+- The engineer's menu rows shrink a little so all 16 fit.
 
 ## 1.5.1 — 2026-11-24
 **Fixed:** on the Tropical Update page, the National Hurricane Center's 7-day outlook map ran past the bottom of the panel, over its border. It's now 795x600, the map's own shape, and sits inside the border with an even margin.

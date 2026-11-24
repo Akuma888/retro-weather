@@ -9,6 +9,7 @@ It follows the phone's **current location** instead of the fixed Milton, FL loca
 
 | Version | Date | Status on phone |
 |---|---|---|
+| 1.7.0 | 2026-11-24 | **Installed on the phone** (not yet tried on it); the tablet wasn't reachable. Retro Radio with the FM button |
 | 1.6.1 | 2026-11-24 | **Installed on the phone and the tablet**: the tropical outlook map fits inside the panel |
 | 1.6.0 | 2026-11-23 | **Installed on the phone and the tablet**: clouds as a weather effect (and for snow) |
 | 1.5.0 | 2026-11-18 | **Installed now on the phone and the Galaxy Tab A 10.1 tablet** (SM-T510, 192.168.1.237); the tablet lists the screen saver |
@@ -24,6 +25,16 @@ It follows the phone's **current location** instead of the fixed Milton, FL loca
 | 1.0.0 | 2026-11-09 | Installed; picture pushed to the left on the wide screen (fixed in 1.0.1) |
 
 ---
+
+## 1.7.0 — 2026-11-24
+**Added: Retro Radio** (see RADIO-ANDROID-PLAN.md), the Roku Launcher's radio inside Retro Weather.
+- **Stations:** SomaFM's stations (most listeners first), up to 6 presets saved on the device, and 12 genres from the free Radio Browser directory (MP3 and AAC stations only).
+- **Plays only while Retro Weather is on screen.** It pauses when you leave and tunes back in, live, when you return. The radio and the built-in songs never play at the same time, and alerts mute the radio while they're read out.
+- **Ticker:** adds "NOW ON RETRO RADIO: [station] ... NOW PLAYING: [artist - title]" (songs for SomaFM stations, checked every 20 seconds). New text joins at the end of a pass, so it doesn't jump.
+- **Play/Pause** cycles All Songs, **Retro Radio** (the last station), Off, then each song.
+- **Office hours:** the engineer's menu's **RADIO STOPS AT** turns the radio off for the day at a set time (OFF by default, or 2:00 PM to 11:00 PM). It also has a **RETRO RADIO** row that opens the picker.
+- The page sends no Referer header, which SomaFM's streams turn away from local pages.
+- **Touch:** tap the new **FM** button next to ♪ for the picker. Tap a tab, tap a station to play it, tap it again to add or remove a preset, drag up or down to scroll, and tap X CLOSE.
 
 ## 1.6.1 — 2026-11-24
 **Fixed:** on the Tropical Update page, the National Hurricane Center's 7-day outlook map ran past the bottom of the panel, over its border. It's now 795x600, the map's own shape, and sits inside the border with an even margin.

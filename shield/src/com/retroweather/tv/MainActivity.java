@@ -54,7 +54,16 @@ public class MainActivity extends Activity {
     private LocationManager locations;
     private String lastLocationJson = "";
     private boolean askedForLocation;
-    private volatile boolean menuOpen;   // the page's secret engineer's menu is showing
+    private volatile boolean menuOpen;   // the page's engineer's menu or Retro Radio picker is showing
+    private static final long OK_HOLD_MS = 900;   // holding OK this long opens Retro Radio
+    private boolean okHeld;
+    private final Runnable okHold = new Runnable() {
+        @Override public void run() {
+            okHeld = true;
+            js("window.onRemote && onRemote('radio')");
+            Log.i(TAG, "OK held: opening Retro Radio");
+        }
+    };
 
     private final LocationListener locationListener = new LocationListener() {
         @Override public void onLocationChanged(Location l) { reportLocation(l); }
@@ -213,7 +222,22 @@ public class MainActivity extends Activity {
             case KeyEvent.KEYCODE_BACK: if (menuOpen) name = "back"; break;
             default: break;
         }
+        if (e.getAction() == KeyEvent.ACTION_DOWN && e.getRepeatCount() == 0) Log.d(TAG, "key " + e.getKeyCode() + " -> " + name);
         if (name == null) return super.dispatchKeyEvent(e);   // Back, Home, volume: normal behavior
+        if (name.equals("ok")) {
+            // A short OK goes to the page when it's let go; holding it for a second opens Retro Radio.
+            // A timer, not key repeats: the Shield remote doesn't repeat OK while it's held.
+            if (e.getAction() == KeyEvent.ACTION_DOWN && e.getRepeatCount() == 0) {
+                okHeld = false;
+                ui.removeCallbacks(okHold);
+                ui.postDelayed(okHold, OK_HOLD_MS);
+            } else if (e.getAction() == KeyEvent.ACTION_UP) {
+                ui.removeCallbacks(okHold);
+                if (!okHeld) js("window.onRemote && onRemote('ok')");
+                okHeld = false;
+            }
+            return true;
+        }
         if (e.getAction() == KeyEvent.ACTION_DOWN && e.getRepeatCount() == 0) {
             js("window.onRemote && onRemote('" + name + "')");
         }

@@ -4,6 +4,8 @@
 <meta charset="utf-8">
 <!-- One CSS pixel per stage pixel; app.js scales the stage to the screen -->
 <meta name="viewport" content="width=1920, user-scalable=no">
+<!-- No Referer header: SomaFM's streams turn away requests that send one from a local page -->
+<meta name="referrer" content="no-referrer">
 <title>Retro Weather</title>
 <link rel="stylesheet" href="style.css">
 </head>
@@ -55,6 +57,9 @@
 
     <!-- Secret engineer's menu (built in app.js) -->
     <div id="eng" class="abs" style="left:120px;top:190px;width:1680px;height:740px;background:#040824;border:4px solid #ffe14a;display:none"></div>
+
+    <!-- Retro Radio's station picker (built in app.js) -->
+    <div id="radio" class="abs" style="left:120px;top:190px;width:1680px;height:740px;background:#040824;border:4px solid #ffe14a;display:none"></div>
 
     <!-- Arcade Mode: CRT scanlines and darkened, curved-looking edges -->
     <div id="crt" style="display:none"><div class="crt-lines"></div><img class="crt-vignette" src="fx_vignette.png"></div>
