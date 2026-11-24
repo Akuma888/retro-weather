@@ -578,11 +578,12 @@ end function
 function buildTropical() as object
     g = m.pages.createChild("Group")
     g.visible = false
-    addBox(g, 16, -6, 848, 646, "0x000000FF")
+    ' NHC's 7-day outlook map is 900x679: shown at 795x600 (same shape) so it sits inside the panel's border
+    addBox(g, 16, 0, 803, 608, "0x000000FF")
     m.tropMap = g.createChild("Poster")
-    m.tropMap.translation = [20, -2]
-    m.tropMap.width = 840
-    m.tropMap.height = 638
+    m.tropMap.translation = [20, 4]
+    m.tropMap.width = 795
+    m.tropMap.height = 600
     hdr = addLabel(g, 900, 0, 46, m.YELLOW, 760)
     hdr.text = "ATLANTIC BASIN"
     m.tropStorms = addLabel(g, 900, 70, 36, m.WHITE, 760)

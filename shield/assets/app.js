@@ -690,8 +690,9 @@ function buildRadar() {
 
 function buildTropical() {
     const g = page();
-    box(g, 16, -6, 848, 646, '#000');
-    ui.tropMap = image(g, 20, -2, 840, 638);
+    // NHC's 7-day outlook map is 900x679: shown at 795x600 (same shape) so it sits inside the panel's border
+    box(g, 16, 0, 803, 608, '#000');
+    ui.tropMap = image(g, 20, 4, 795, 600);
     label(g, 900, 0, 46, YELLOW, 760).textContent = 'ATLANTIC BASIN';
     ui.tropStorms = wrap(label(g, 900, 70, 36, WHITE, 760), 290, 7);
     ui.tropOutlook = wrap(label(g, 900, 380, 32, CYAN, 760), 190, 5);

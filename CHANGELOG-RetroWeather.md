@@ -7,6 +7,7 @@ Version numbers are shown as the TV reports them: major.minor.build.
 
 | Version | Date | Status on TV |
 |---|---|---|
+| 1.13.2 | 2026-11-24 | Built, **not yet installed or tested** (the Launcher is installed instead) |
 | 1.13.1 | 2026-11-23 | Built, **not yet installed or tested** (the Launcher is installed instead) |
 | 1.12.1 | 2026-11-16 | Built, **not yet installed or tested** (the Launcher is installed instead) |
 | 1.11.1 | 2026-11-13 | Built, never installed |
@@ -25,6 +26,9 @@ Version numbers are shown as the TV reports them: major.minor.build.
 | 1.0.1 | 2026-11-05 | Installed and verified |
 
 ---
+
+## 1.13.2 — 2026-11-24
+**Fixed:** on the Tropical Update page, the National Hurricane Center's 7-day outlook map ran past the bottom of the panel, over its border. It's now 795x600, the map's own shape, and sits inside the border with an even margin.
 
 ## 1.13.1 — 2026-11-23
 **Added** (same as Launcher 2.12.1): clouds as a weather effect, also shown for snow.

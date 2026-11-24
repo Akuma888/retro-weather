@@ -9,6 +9,7 @@ It follows the phone's **current location** instead of the fixed Milton, FL loca
 
 | Version | Date | Status on phone |
 |---|---|---|
+| 1.6.1 | 2026-11-24 | **Installed on the phone and the tablet**: the tropical outlook map fits inside the panel |
 | 1.6.0 | 2026-11-23 | **Installed on the phone and the tablet**: clouds as a weather effect (and for snow) |
 | 1.5.0 | 2026-11-18 | **Installed now on the phone and the Galaxy Tab A 10.1 tablet** (SM-T510, 192.168.1.237); the tablet lists the screen saver |
 | 1.4.1 | 2026-11-16 | Installed on the phone: adds a DIM NOW switch to the engineer's menu, plus everything in 1.4.0 |
@@ -23,6 +24,9 @@ It follows the phone's **current location** instead of the fixed Milton, FL loca
 | 1.0.0 | 2026-11-09 | Installed; picture pushed to the left on the wide screen (fixed in 1.0.1) |
 
 ---
+
+## 1.6.1 — 2026-11-24
+**Fixed:** on the Tropical Update page, the National Hurricane Center's 7-day outlook map ran past the bottom of the panel, over its border. It's now 795x600, the map's own shape, and sits inside the border with an even margin.
 
 ## 1.6.0 — 2026-11-23
 **Added: clouds behind the panels**

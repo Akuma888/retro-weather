@@ -9,6 +9,7 @@ major.minor.build.
 
 | Version | Date | Status on TV |
 |---|---|---|
+| 2.12.2 | 2026-11-24 | Built, **not yet installed**: the tropical outlook map fits inside the panel, plus the clouds from 2.12.1 |
 | 2.12.1 | 2026-11-23 | Built, **not yet installed**: clouds as a weather effect (and for snow) |
 | 2.11.4 | 2026-11-16 | **Installed now**, verified: smooth tide curve, DIM NOW dims right away |
 | 2.11.3 | 2026-11-16 | Built, never installed (its blocky tide curve was replaced in 2.11.4) |
@@ -31,6 +32,9 @@ major.minor.build.
 | 2.0.1 | 2026-11-05 | Installed; app list failed (fixed in 2.0.2) |
 
 ---
+
+## 2.12.2 — 2026-11-24
+**Fixed:** on the Tropical Update page, the National Hurricane Center's 7-day outlook map ran past the bottom of the panel, over its border. It's now 795x600, the map's own shape, and sits inside the border with an even margin.
 
 ## 2.12.1 — 2026-11-23
 **Added: clouds behind the panels**
