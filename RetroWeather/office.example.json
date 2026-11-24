@@ -1,16 +1,12 @@
 {
     "_about": "Sample settings for the Launcher's office apps (IT Ops Board, Retro Radio, Photo Frame). Copy this file to office.local.json in the same folder, change it, and rebuild with tools\\build.ps1. office.local.json stays on this PC: it is never committed to git.",
 
+    "_services": "type reach = the TV checks the address answers (any reply, even a redirect to a sign-in page, counts as up). type statuspage, google, aws or azure = that company's own public status feed. Microsoft 365 has no public feed, so Teams and Outlook use reach.",
     "services": [
-        { "name": "GITHUB", "type": "statuspage", "url": "https://www.githubstatus.com" },
-        { "name": "CLOUDFLARE", "type": "statuspage", "url": "https://www.cloudflarestatus.com" },
-        { "name": "ZOOM", "type": "statuspage", "url": "https://status.zoom.us" },
-        { "name": "JIRA AND CONFLUENCE", "type": "statuspage", "url": "https://status.atlassian.com" },
-        { "name": "GOOGLE WORKSPACE", "type": "google" },
-        { "name": "AWS", "type": "aws" },
-        { "name": "AZURE", "type": "azure" }
+        { "name": "TEAMS", "type": "reach", "url": "https://teams.microsoft.com/" },
+        { "name": "OUTLOOK", "type": "reach", "url": "https://outlook.office.com/" },
+        { "name": "MICROSOFT SIGN-IN", "type": "reach", "url": "https://login.microsoftonline.com/" }
     ],
-
     "checks": [
         { "name": "ROUTER", "url": "http://192.168.1.1/" }
     ],

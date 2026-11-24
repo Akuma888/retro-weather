@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<!-- IT Ops Board's network work, off the screen's thread.
+     mode "status": every service and internal check in the office config, once.
+     mode "kev": CISA's Known Exploited Vulnerabilities list, newest entries only. -->
+<component name="OpsTask" extends="Task">
+    <interface>
+        <field id="mode" type="string" value="status" />
+        <!-- {services: [...], checks: [...]} from the office config -->
+        <field id="config" type="assocarray" />
+        <!-- status: {services: [{name, level, text, ms}], checks: [{name, ok, ms, text}]}
+             kev:    {kev: [{cve, vendor, product, name, added, due, ransomware}], total} -->
+        <field id="result" type="assocarray" alwaysNotify="true" />
+    </interface>
+    <script type="text/brightscript" uri="pkg:/components/OpsTask.brs" />
+</component>

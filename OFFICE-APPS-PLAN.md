@@ -6,7 +6,7 @@ Three new tiles for the Launcher on the onn. Roku TV, now in an IT office:
 2. **Retro Radio:** background music for the office.
 3. **Photo Frame:** team photos mixed with announcement and security-tip slides.
 
-Status: **M0 and M1 done** (Launcher 2.13.2). Next: M2, the IT Ops Board. Everything here was checked against the Launcher's current code (`RetroWeather/components/Launcher.brs`) and the data feeds were tested from this PC on 2026-11-24.
+Status: **M0, M1 and M2 done** (Launcher 2.14.1). Next: M3, Retro Radio. Everything here was checked against the Launcher's current code (`RetroWeather/components/Launcher.brs`) and the data feeds were tested from this PC on 2026-11-24.
 
 ---
 
@@ -124,7 +124,7 @@ Google Photos shared albums aren't on the list: Google has no supported way for 
 |---|---|---|
 | M0 | **Check the TV** ✅ done (all passed) | A small test build on your TV confirms: the cloud status feeds and the vulnerability list load and parse, a SomaFM station plays, and a USB stick's photos are visible. This decides the open technical risks before the real work |
 | M1 | **Launcher groundwork** ✅ done (Launcher 2.13.2, verified on the TV) | The three new tiles appear, the office config file and the shared settings menu work, and the radio player lives at the Launcher level |
-| M2 | **IT Ops Board** | All five pages rotate with live data, red alerts take over the board, and the outage counter resets from the menu |
+| M2 | **IT Ops Board** ✅ done (Launcher 2.14.1, verified on the TV) | All five pages rotate with live data, red alerts take over the board, and the outage counter resets from the menu |
 | M3 | **Retro Radio** | SomaFM and Radio Browser stations play, with presets, now-playing info and office hours; the radio keeps playing across tiles |
 | M4 | **Photo Frame** | USB photos and config slides run as a slideshow, with timing and shuffle settings |
 | M5 | **Screen saver choice** | Pick Retro Weather, the IT Ops Board or the Photo Frame as the TV's screen saver |
@@ -155,7 +155,7 @@ Launcher 2.12.3's temporary OFFICE TEST tile ran every check on the TV.
 
 ## 8. Questions for you
 1. ~~**Permission:**~~ **Answered:** the TV is on your own private network and router, so there's no one else to clear it with.
-2. **Cloud services:** which ones should the Cloud Status page show? Does the office use Microsoft 365, Google Workspace, or both?
+2. ~~**Cloud services:**~~ **Answered:** Teams and Outlook (Microsoft 365). Microsoft 365 has no public status feed, and you chose **reachability checks only** (no Microsoft Graph app registration). The Cloud Status page checks that Teams, Outlook and Microsoft sign-in answer from the office network. It can't see partial outages on Microsoft's side.
 3. **Internal checks:** roughly which internal sites should it watch? Friendly names are enough for now; the addresses go in the config file on this PC.
 4. **Location:** where is the office, for Retro Weather? And which time zones should the world clocks show?
 5. **Photos:** is a USB stick in the TV okay for photos? Should the Plex options (music and photos) stay on the list for later?

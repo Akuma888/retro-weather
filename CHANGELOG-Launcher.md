@@ -9,7 +9,8 @@ major.minor.build.
 
 | Version | Date | Status on TV |
 |---|---|---|
-| 2.13.2 | 2026-11-24 | **Installed now**, verified on the TV: the three office tiles, Photo Frame shows the USB photo, the radio keeps playing in Retro Weather, settings stick |
+| 2.14.1 | 2026-11-24 | **Installed now**, verified on the TV: the IT Ops Board's five live pages, ticker and settings |
+| 2.13.2 | 2026-11-24 | Installed, verified on the TV: the three office tiles, Photo Frame shows the USB photo, the radio keeps playing in Retro Weather, settings stick |
 | 2.13.1 | 2026-11-24 | Installed; Photo Frame froze the TV (fixed in 2.13.2) |
 | 2.12.4 | 2026-11-24 | Installed: Office Test with the USB top-level fix; all checks passed |
 | 2.12.3 | 2026-11-24 | Installed: Office Test (M0); everything passed except finding the USB photo |
@@ -37,6 +38,29 @@ major.minor.build.
 
 ---
 
+## 2.14.1 — 2026-11-24
+**Added: the IT Ops Board's live pages (milestone M2 of OFFICE-APPS-PLAN.md)**
+
+Five pages rotate (15 seconds each by default), and Left/Right flips them by hand.
+
+1. **Cloud Status:** a lamp, a word and the response time for each service in the office config.
+   - Teams, Outlook and Microsoft sign-in are reachability checks. Microsoft 365 has no public status feed, so the TV checks each answers from the office network.
+   - Statuspage, Google Workspace, AWS and Azure feeds work too, if added to the config.
+2. **Internal Checks:** each internal site (your router in the sample config), with UP or DOWN, the response time, and a bar showing the last hour of checks.
+3. **Security Watch:** a Patch Tuesday countdown and the 5 newest entries on CISA's Known Exploited Vulnerabilities list, with dates added and due, and a flag for ones used in ransomware.
+4. **World Clocks:** up to 6 clocks from the config, with US and EU daylight saving, each marked TODAY, TOMORROW or YESTERDAY.
+5. **Days Since Last Outage:** a big counter, what the last outage was, and the record. It's saved on the TV and can be reset from settings.
+
+**How it behaves**
+- **Refresh rates:** services and internal checks every 2 minutes; CISA's list on opening and every 6 hours.
+- **Red needs two misses:** a check turns red only after **two misses in a row**. One miss shows yellow "RETRYING", so one slow answer doesn't set off an alarm or reset the counter.
+- **When something goes red:**
+  - The board jumps to its page and holds it for a minute.
+  - Its lamp blinks, and the outage counter resets.
+  - The scrolling ticker along the bottom turns red and lists the problem. Otherwise it reads ALL SYSTEMS NORMAL, with Patch Tuesday, the newest CISA entry and the day count.
+  - An optional chime sounds once; it's off by default.
+- **Settings (Down ×5):** seconds per page, the chime, **Reset days since last outage**, and **Run the Office Test again**.
+- **Sample config:** office.example.json now lists Teams, Outlook and Microsoft sign-in.
 ## 2.13.2 — 2026-11-24
 **Added: the office apps' groundwork (milestone M1 of OFFICE-APPS-PLAN.md)**
 - **Three new tiles** after Retro Weather: **IT Ops Board**, **Retro Radio** and **Photo Frame**. Each opens full screen in the Retro Weather style with its own header color, and Back returns home.

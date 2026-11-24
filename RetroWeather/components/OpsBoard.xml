@@ -1,13 +1,22 @@
 <?xml version="1.0" encoding="utf-8" ?>
-<!-- Office apps: see OFFICE-APPS-PLAN.md. Opened full screen from its Launcher tile; Back returns. -->
+<!-- IT Ops Board: Cloud Status, Internal Checks, Security Watch, World Clocks and Days Since Last
+     Outage, rotating like Retro Weather's pages. See OFFICE-APPS-PLAN.md. Back returns home. -->
 <component name="OpsBoard" extends="Group">
     <interface>
         <function name="shutdown" />
     </interface>
     <script type="text/brightscript" uri="pkg:/components/OpsBoard.brs" />
+    <script type="text/brightscript" uri="pkg:/components/OpsPages.brs" />
     <script type="text/brightscript" uri="pkg:/components/OfficeCommon.brs" />
     <script type="text/brightscript" uri="pkg:/components/OfficeBasics.brs" />
     <children>
         <Timer id="clockTimer" duration="5" repeat="true" />
+        <Timer id="pageTimer" duration="15" repeat="true" />
+        <!-- Services and internal checks every 2 minutes; CISA's list every 6 hours -->
+        <Timer id="statusTimer" duration="120" repeat="true" />
+        <Timer id="kevTimer" duration="21600" repeat="true" />
+        <Timer id="blinkTimer" duration="0.5" repeat="true" />
+        <Timer id="tickerTimer" duration="0.033" repeat="true" />
+        <SoundEffect id="chime" uri="pkg:/audio/chime.wav" />
     </children>
 </component>
