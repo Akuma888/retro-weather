@@ -9,7 +9,9 @@ major.minor.build.
 
 | Version | Date | Status on TV |
 |---|---|---|
-| 2.14.1 | 2026-11-24 | **Installed now**, verified on the TV: the IT Ops Board's five live pages, ticker and settings |
+| 2.15.6 | 2026-11-24 | **Installed now**, verified on the TV: Retro Radio plays with presets and office hours, Down ×5 opens its settings, and Retro Weather's ticker names the station and song |
+| 2.15.1 | 2026-11-24 | Installed; opening Retro Radio froze the TV (fixed in 2.15.2) |
+| 2.14.1 | 2026-11-24 | Installed, verified on the TV: the IT Ops Board's five live pages, ticker and settings |
 | 2.13.2 | 2026-11-24 | Installed, verified on the TV: the three office tiles, Photo Frame shows the USB photo, the radio keeps playing in Retro Weather, settings stick |
 | 2.13.1 | 2026-11-24 | Installed; Photo Frame froze the TV (fixed in 2.13.2) |
 | 2.12.4 | 2026-11-24 | Installed: Office Test with the USB top-level fix; all checks passed |
@@ -37,6 +39,21 @@ major.minor.build.
 | 2.0.1 | 2026-11-05 | Installed; app list failed (fixed in 2.0.2) |
 
 ---
+
+## 2.15.6 — 2026-11-24
+**Added: Retro Radio (milestone M3 of OFFICE-APPS-PLAN.md)**
+
+- **Three lists:** Left/Right switches between SOMAFM (its stations, most listeners first), PRESETS and GENRES (stations from the free Radio Browser directory, by genre). Up/Down scrolls, OK plays, and Back leaves a genre.
+- **Now Playing:** the station, its description, and for SomaFM stations the artist and song, updated every 20 seconds.
+- **Keeps playing:** the player lives in the Launcher, so the radio keeps going on the home screen, in Retro Weather and in the other office apps. Retro Weather's own music stays stopped while the radio plays.
+- **Retro Weather's ticker:** while the radio plays, it adds "NOW ON RETRO RADIO: [station] ... NOW PLAYING: [artist - title]". New text joins at the end of a pass, so it never jumps.
+- **Presets:** up to 6, saved on the TV. Rewind/Fast-forward steps through them, and Play/Pause stops and starts the radio.
+- **Settings:** Down ×5 (taps, not a held key, which just scrolls) or OK on the station that's already playing. Add or remove the preset, and **office hours**: stop the radio at a set time (2:00 PM to 7:00 PM, or off; 5:00 PM by default).
+
+**Fixed during testing**
+- 2.15.1: opening Retro Radio froze the TV. Two variables had the same name in different case, which BrightScript treats as one.
+- 2.15.2: the ✱ key opens the TV's own settings, so the radio's settings moved to OK on the playing station.
+- 2.15.4: added Down ×5. 2.15.5: added the 2 and 3 PM stop times.
 
 ## 2.14.1 — 2026-11-24
 **Added: the IT Ops Board's live pages (milestone M2 of OFFICE-APPS-PLAN.md)**

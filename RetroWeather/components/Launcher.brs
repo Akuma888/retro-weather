@@ -18,6 +18,7 @@ sub init()
     m.radioLbl = m.top.findNode("radioLbl")
     m.radio = m.top.findNode("radio")
     m.officeTimer = m.top.findNode("officeTimer")
+    m.songTimer = m.top.findNode("songTimer")
     m.clockTimer = m.top.findNode("clockTimer")
     m.weatherTimer = m.top.findNode("weatherTimer")
     m.focusAnim = m.top.findNode("focusAnim")
@@ -53,6 +54,8 @@ sub init()
     m.radio.observeField("state", "onRadioState")
     m.officeTimer.observeField("fire", "onOfficeTimer")
     m.officeTimer.control = "start"
+    m.songTimer.observeField("fire", "fetchRadioSong")
+    m.radioSong = ""
     m.top.radioNow = {name: "", state: "stopped", note: ""}
     startHomeTimers()
 
@@ -221,6 +224,7 @@ sub openWeather()
     m.home.visible = false
     m.weather = m.top.createChild("WeatherScreen")
     m.weather.radioOn = m.top.radioOn   ' Retro Weather stays quiet while the radio plays
+    m.weather.radioLine = radioLine()   ' and its ticker says what's on
     m.weather.setFocus(true)
 end sub
 
@@ -271,7 +275,7 @@ end sub
 
 ' ---------- Retro Radio's player (here, so it keeps playing on every screen) ----------
 
-' params: {name, url, format ("mp3", "es.aac-adts" or "hls")}
+' params: {name, url, format ("mp3", "es.aac-adts" or "hls"), station (Retro Radio's details, kept for its Now Playing)}
 function radioPlay(params as object) as dynamic
     c = CreateObject("roSGNode", "ContentNode")
     c.url = params.url
@@ -280,7 +284,7 @@ function radioPlay(params as object) as dynamic
     m.radio.control = "stop"
     m.radio.content = c
     m.radio.control = "play"
-    m.top.radioNow = {name: params.name, state: "buffering", note: ""}
+    m.top.radioNow = {name: params.name, state: "buffering", note: "", station: params.station}
     setRadioOn(true)
     return true
 end function
@@ -290,7 +294,7 @@ function radioStop(params as object) as dynamic
     note = ""
     if params <> invalid and params.note <> invalid then note = params.note
     now = m.top.radioNow
-    m.top.radioNow = {name: now.name, state: "stopped", note: note}
+    m.top.radioNow = {name: now.name, state: "stopped", note: note, station: now.station}
     setRadioOn(false)
     return true
 end function
@@ -299,6 +303,48 @@ sub setRadioOn(isPlaying as boolean)
     m.top.radioOn = isPlaying
     if m.weather <> invalid then m.weather.radioOn = isPlaying
     if isPlaying then m.radioLbl.text = "RADIO: " + UCase(m.top.radioNow.name) else m.radioLbl.text = ""
+    m.radioSong = ""
+    m.songTimer.control = "stop"
+    if isPlaying
+        fetchRadioSong()
+        m.songTimer.control = "start"
+    end if
+    updateRadioLine()
+end sub
+
+' What song is on, for SomaFM stations (the free-directory stations don't say)
+sub fetchRadioSong()
+    st = m.top.radioNow.station
+    if not m.top.radioOn or st = invalid or st.id = invalid then return
+    if Left(st.id, 3) = "rb:" then return
+    m.radioSongTask = CreateObject("roSGNode", "RadioTask")
+    m.radioSongTask.mode = "song"
+    m.radioSongTask.arg = st.id
+    m.radioSongTask.observeField("result", "onRadioSong")
+    m.radioSongTask.control = "RUN"
+end sub
+
+sub onRadioSong()
+    r = m.radioSongTask.result
+    st = m.top.radioNow.station
+    if r = invalid or r.artist = invalid or not m.top.radioOn or st = invalid or st.id <> r.id then return
+    song = ""
+    if r.artist <> "" then song = r.artist + " - " + r.title
+    if song = m.radioSong then return
+    m.radioSong = song
+    updateRadioLine()
+end sub
+
+' "NOW ON RETRO RADIO: GROOVE SALAD ... NOW PLAYING: ARTIST - TITLE", or "" when the radio is off
+function radioLine() as string
+    if not m.top.radioOn then return ""
+    line = "NOW ON RETRO RADIO: " + UCase(m.top.radioNow.name)
+    if m.radioSong <> "" then line = line + " ... NOW PLAYING: " + m.radioSong
+    return line
+end function
+
+sub updateRadioLine()
+    if m.weather <> invalid then m.weather.radioLine = radioLine()
 end sub
 
 sub onRadioState()
@@ -306,10 +352,10 @@ sub onRadioState()
     now = m.top.radioNow
     if s = "error"
         print "[Radio] couldn't play "; now.name; ": "; m.radio.errorMsg
-        m.top.radioNow = {name: now.name, state: "error", note: "COULDN'T PLAY THIS STATION"}
+        m.top.radioNow = {name: now.name, state: "error", note: "COULDN'T PLAY THIS STATION", station: now.station}
         setRadioOn(false)
     else if m.top.radioOn
-        m.top.radioNow = {name: now.name, state: s, note: now.note}
+        m.top.radioNow = {name: now.name, state: s, note: now.note, station: now.station}
     end if
 end sub
 

@@ -1,5 +1,7 @@
 <?xml version="1.0" encoding="utf-8" ?>
-<!-- Office apps: see OFFICE-APPS-PLAN.md. Opened full screen from its Launcher tile; Back returns. -->
+<!-- Retro Radio: SomaFM's stations, 6 presets, and the free station directory by genre, with a
+     Now Playing panel. The player itself is in the Launcher, so music keeps playing everywhere.
+     See OFFICE-APPS-PLAN.md. Back returns home. -->
 <component name="RadioApp" extends="Group">
     <interface>
         <function name="shutdown" />
@@ -9,5 +11,8 @@
     <script type="text/brightscript" uri="pkg:/components/OfficeBasics.brs" />
     <children>
         <Timer id="clockTimer" duration="5" repeat="true" />
+        <!-- What's playing on a SomaFM station, every 20 seconds while this screen is open -->
+        <Timer id="songTimer" duration="20" repeat="true" />
+        <Timer id="vuTimer" duration="0.12" repeat="true" />
     </children>
 </component>

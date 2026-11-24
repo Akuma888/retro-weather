@@ -113,6 +113,8 @@ sub init()
     m.tickerBg = m.top.findNode("tickerBg")
     m.tickerAnim = m.top.findNode("tickerAnim")
     m.tickerInterp = m.top.findNode("tickerInterp")
+    m.tickerLoop = m.top.findNode("tickerLoop")
+    m.tickerLoop.observeField("fire", "onTickerLoop")
     m.clockTimer = m.top.findNode("clockTimer")
     m.pageTimer = m.top.findNode("pageTimer")
     m.refreshTimer = m.top.findNode("refreshTimer")
@@ -221,7 +223,7 @@ end sub
 ' Called by the launcher before it removes this screen: stop sound and timers
 function shutdown() as dynamic
     m.music.control = "stop"
-    for each t in [m.clockTimer, m.pageTimer, m.refreshTimer, m.radarTimer, m.satTimer, m.flashTimer, m.bootTimer, m.blinkTimer, m.toastTimer, m.musicStartTimer, m.speakTimer, m.unmuteTimer]
+    for each t in [m.clockTimer, m.pageTimer, m.refreshTimer, m.radarTimer, m.satTimer, m.flashTimer, m.bootTimer, m.blinkTimer, m.toastTimer, m.tickerLoop, m.musicStartTimer, m.speakTimer, m.unmuteTimer]
         t.control = "stop"
     end for
     for each a in [m.tickerAnim, m.rainAnim, m.fogAnim, m.cloudAnim, m.flashAnim]
@@ -1580,7 +1582,9 @@ sub renderTicker(r as object, droneLevel as integer)
         if r.tropical.storms.count() > 0 then t = t + " ... " + Str(r.tropical.storms.count()).Trim() + " ACTIVE ATLANTIC TROPICAL SYSTEM(S)"
     end if
     t = t + " ... UPDATED " + timeNow() + " ... PRESS LEFT/RIGHT TO CHANGE PAGES, OK TO REFRESH, PLAY/PAUSE FOR MUSIC ..."
-    setTicker(t)
+    m.tickerBase = t
+    m.tickerNext = invalid
+    setTicker(withRadio(t))
 end sub
 
 ' ---------- regional observations, tides ----------
@@ -2503,12 +2507,39 @@ sub nextPage()
 end sub
 
 sub setTicker(text as string)
+    m.tickerShown = text
     m.ticker.text = text + "          "
     w = m.ticker.boundingRect().width
     m.tickerAnim.control = "stop"
     m.tickerInterp.keyValue = [[1920, 996], [-w, 996]]
     m.tickerAnim.duration = (1920 + w) / 200
     m.tickerAnim.control = "start"
+    ' A timer the same length as one pass, so text that changes mid-pass swaps in when the
+    ' ticker has scrolled off the left edge, instead of jumping
+    m.tickerLoop.control = "stop"
+    m.tickerLoop.duration = m.tickerAnim.duration
+    m.tickerLoop.control = "start"
+end sub
+
+' The weather ticker plus what Retro Radio is playing, when it's on
+function withRadio(t as string) as string
+    if m.top.radioLine = "" then return t
+    return t + " ... " + m.top.radioLine + " ..."
+end function
+
+' The Launcher says the station or song changed: the new text joins at the end of this pass.
+' Not while a status message ("PLEASE STAND BY", "UPDATE FAILED") is scrolling.
+sub onRadioLine()
+    if m.tickerBase = invalid or m.tickerShown = invalid then return
+    if Left(m.tickerShown, Len(m.tickerBase)) <> m.tickerBase then return
+    m.tickerNext = withRadio(m.tickerBase)
+end sub
+
+sub onTickerLoop()
+    if m.tickerNext = invalid then return
+    t = m.tickerNext
+    m.tickerNext = invalid
+    if t <> m.tickerShown then setTicker(t)
 end sub
 
 function onKeyEvent(key as string, press as boolean) as boolean

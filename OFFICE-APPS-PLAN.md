@@ -6,7 +6,7 @@ Three new tiles for the Launcher on the onn. Roku TV, now in an IT office:
 2. **Retro Radio:** background music for the office.
 3. **Photo Frame:** team photos mixed with announcement and security-tip slides.
 
-Status: **M0, M1 and M2 done** (Launcher 2.14.1). Next: M3, Retro Radio. Everything here was checked against the Launcher's current code (`RetroWeather/components/Launcher.brs`) and the data feeds were tested from this PC on 2026-11-24.
+Status: **M0 to M3 done** (Launcher 2.15.6). Next: M4, the Photo Frame slideshow. Everything here was checked against the Launcher's current code (`RetroWeather/components/Launcher.brs`) and the data feeds were tested from this PC on 2026-11-24.
 
 ---
 
@@ -125,7 +125,7 @@ Google Photos shared albums aren't on the list: Google has no supported way for 
 | M0 | **Check the TV** ✅ done (all passed) | A small test build on your TV confirms: the cloud status feeds and the vulnerability list load and parse, a SomaFM station plays, and a USB stick's photos are visible. This decides the open technical risks before the real work |
 | M1 | **Launcher groundwork** ✅ done (Launcher 2.13.2, verified on the TV) | The three new tiles appear, the office config file and the shared settings menu work, and the radio player lives at the Launcher level |
 | M2 | **IT Ops Board** ✅ done (Launcher 2.14.1, verified on the TV) | All five pages rotate with live data, red alerts take over the board, and the outage counter resets from the menu |
-| M3 | **Retro Radio** | SomaFM and Radio Browser stations play, with presets, now-playing info and office hours; the radio keeps playing across tiles |
+| M3 | **Retro Radio** ✅ done (Launcher 2.15.6, verified on the TV; it also names the station and song in Retro Weather's ticker) | SomaFM and Radio Browser stations play, with presets, now-playing info and office hours; the radio keeps playing across tiles |
 | M4 | **Photo Frame** | USB photos and config slides run as a slideshow, with timing and shuffle settings |
 | M5 | **Screen saver choice** | Pick Retro Weather, the IT Ops Board or the Photo Frame as the TV's screen saver |
 | M6 | Optional | Plex music in the radio, Plex photos in the frame, and Microsoft 365 status through Microsoft Graph |

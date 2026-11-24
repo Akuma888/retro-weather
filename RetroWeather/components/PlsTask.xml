@@ -1,9 +1,0 @@
-<?xml version="1.0" encoding="utf-8" ?>
-<!-- Retro Radio: turns a station's .pls playlist into its stream address (off the screen's thread) -->
-<component name="PlsTask" extends="Task">
-    <interface>
-        <field id="pls" type="string" />
-        <field id="stream" type="string" alwaysNotify="true" />
-    </interface>
-    <script type="text/brightscript" uri="pkg:/components/PlsTask.brs" />
-</component>

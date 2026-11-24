@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<!-- Retro Radio's network work, off the screen's thread:
+     mode "somafm": SomaFM's station list
+     mode "song":   what's playing now on a SomaFM station (arg = station id)
+     mode "search": the free Radio Browser directory, one genre (arg = genre tag)
+     mode "pls":    a station's .pls playlist -> its stream address (arg = playlist address) -->
+<component name="RadioTask" extends="Task">
+    <interface>
+        <field id="mode" type="string" />
+        <field id="arg" type="string" />
+        <!-- somafm/search: {stations: [{id, name, genre, listeners, image, pls, url, format, note}]}
+             song: {id, artist, title}   pls: {url}   all: {error} on failure -->
+        <field id="result" type="assocarray" alwaysNotify="true" />
+    </interface>
+    <script type="text/brightscript" uri="pkg:/components/RadioTask.brs" />
+</component>

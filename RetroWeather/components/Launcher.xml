@@ -51,6 +51,8 @@
         <Timer id="weatherTimer" duration="600" repeat="true" />
         <!-- Checks every 30 seconds whether office hours are over and the radio should stop -->
         <Timer id="officeTimer" duration="30" repeat="true" />
+        <!-- While the radio plays a SomaFM station: what song is on, every 20 seconds, for Retro Weather's ticker -->
+        <Timer id="songTimer" duration="20" repeat="true" />
         <Audio id="radio" />
         <Animation id="focusAnim" duration="0.15" easeFunction="outQuad">
             <Vector2DFieldInterpolator id="growInterp" key="[0.0, 1.0]" keyValue="[[1.0,1.0],[1.07,1.07]]" />
