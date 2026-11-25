@@ -3,6 +3,8 @@
 pressure/
 # Spinbox (click wheel player) has its own repository
 clickwheel/
+# One Ring (smart ring reader) has its own repository
+onering/
 # Android toolchain (JDK, SDK) and ADB, downloaded separately
 tools-android/
 platform-tools/
