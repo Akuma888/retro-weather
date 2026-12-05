@@ -5,10 +5,15 @@
 
 // ---------- settings ----------
 
-const HOME = { city: 'Milton', region: 'FL', lat: 30.6604, lon: -87.0473 };   // ZIP 32570
+const HOME = { city: 'Milton', region: 'FL', lat: 30.6604, lon: -87.0473, zip: '32570' };
 // The phone build follows the device's location; the TV build stays at HOME
 const DEVICE_LOCATION = !!(window.Android && Android.usesDeviceLocation && Android.usesDeviceLocation());
-let LOC = Object.assign({}, HOME);
+// A location set by ZIP code in the engineer's menu (LOCATION), saved on this device. It replaces
+// HOME on the TV and the device's location on the phone, until it's reset.
+let pickedLoc = null;
+try { pickedLoc = JSON.parse(store('location') || 'null'); } catch (e) { pickedLoc = null; }
+if (!pickedLoc || !isFinite(pickedLoc.lat) || !isFinite(pickedLoc.lon)) pickedLoc = null;
+let LOC = Object.assign({}, pickedLoc || HOME);
 const METAR_IDS = ['KNSE', 'KPNS'];   // at HOME: NAS Whiting Field (Milton), then Pensacola
 // The Beach & Marine page covers Pensacola Beach and Navarre; shown only within this range
 const PENSACOLA_BEACH = { lat: 30.333, lon: -87.142 };
@@ -125,6 +130,11 @@ const LOCAL_PAGES = ['regional', 'beach', 'tides'];
 
 function nearHome() {
     return distanceMi(LOC.lat, LOC.lon, PENSACOLA_BEACH.lat, PENSACOLA_BEACH.lon) <= BEACH_RANGE_MI;
+}
+
+// At Milton itself: the fixed METAR stations and the Santa Rosa County radar title only fit there
+function atHome() {
+    return distanceMi(LOC.lat, LOC.lon, HOME.lat, HOME.lon) < 5;
 }
 
 // Page rotation for the current location, without pages hidden in the engineer's menu;
@@ -261,7 +271,7 @@ async function fetchAll(force) {
     // it really changes (SOURCE_EVERY); a skipped one comes back undefined and the last copy is kept.
     const near = nearHome();
     const extras = {
-        metar: getMetar, kp: getKp, aqi: getAqi, marine: getMarine, surf: getSurf, tropical: getTropical, tfrs: getTfrs,
+        metar: getMetar, kp: getKp, aqi: getAqi, marine: near ? getMarine : null, surf: near ? getSurf : null, tropical: getTropical, tfrs: getTfrs,
         regional: near ? getRegional : null, tides: near ? getTides : null, history: settings.arcade ? getHistory : null
     };
     const keys = Object.keys(extras).filter(k => extras[k] && (force || sourceDue(k)));
@@ -409,7 +419,7 @@ async function getAlerts() {
 
 // Latest METAR from the nearest reporting airport
 async function getMetar() {
-    if (DEVICE_LOCATION) {
+    if (DEVICE_LOCATION || !atHome()) {
         // Every station within roughly 50 miles, then the closest one
         const box = [LOC.lat - 0.7, LOC.lon - 0.9, LOC.lat + 0.7, LOC.lon + 0.9].map(v => v.toFixed(2)).join(',');
         const near = await getJson(`https://aviationweather.gov/api/data/metar?bbox=${box}&format=json`);
@@ -1677,7 +1687,7 @@ let pageTimer = null;
 function showPage(i) {
     const key = order[i];
     Object.keys(groups).forEach(k => { groups[k].style.display = k === key ? 'block' : 'none'; });
-    $('pageTitle').textContent = PAGE_DEFS[key].title;
+    $('pageTitle').textContent = key === 'radar' && !atHome() ? 'LOCAL RADAR' : PAGE_DEFS[key].title;
     pageIdx = i;
     clearTimeout(pageTimer);
     pageTimer = setTimeout(() => showPage((pageIdx + 1) % order.length), PAGE_DEFS[key].secs * settings.pageTime * 1000);
@@ -2291,24 +2301,27 @@ const STATES = {
 };
 
 let haveDeviceLocation = false;
+let deviceLoc = null;   // the phone's last reported location, kept while a ZIP code is set
 
 // From MainActivity: the phone's position and town name; refetch when it really moved
 window.onLocation = loc => {
-    const first = !haveDeviceLocation;
-    const moved = distanceMi(LOC.lat, LOC.lon, loc.lat, loc.lon);
-    haveDeviceLocation = true;
-    LOC = {
+    deviceLoc = {
         lat: loc.lat, lon: loc.lon,
         city: loc.city || 'YOUR LOCATION',
         region: STATES[loc.region] || loc.region || ''
     };
+    if (pickedLoc) return;   // a ZIP code set in the engineer's menu wins over the device
+    const first = !haveDeviceLocation;
+    const moved = distanceMi(LOC.lat, LOC.lon, loc.lat, loc.lon);
+    haveDeviceLocation = true;
+    LOC = Object.assign({}, deviceLoc);
     log(`location: ${LOC.city}, ${LOC.region} (${LOC.lat.toFixed(3)}, ${LOC.lon.toFixed(3)})`);
     if (first || moved > 3) refresh();
 };
 
 // Location permission refused or unavailable: show the home forecast instead
 window.onLocationDenied = () => {
-    if (haveDeviceLocation) return;
+    if (haveDeviceLocation || pickedLoc) return;
     showToast('LOCATION OFF - SHOWING ' + HOME.city.toUpperCase() + ', ' + HOME.region);
     if (!data) refresh();
 };
@@ -2450,6 +2463,7 @@ const SOURCES = [['weather', 'WEATHER'], ['alerts', 'NWS ALERTS'], ['metar', 'ME
 function engItems() {
     const cycle = (list, v) => list[(list.indexOf(v) + 1) % list.length];
     const left = [
+        { label: 'LOCATION', value: () => pickedLoc ? 'ZIP ' + pickedLoc.zip : DEVICE_LOCATION ? 'DEVICE' : 'ZIP ' + HOME.zip, act: () => openZip() },
         { label: 'HOURLY VOICE', value: () => settings.voice ? 'ON' : 'OFF', act: () => { settings.voice = !settings.voice; store('voice', settings.voice ? 'on' : 'off'); } },
         { label: 'PAGE TIME', value: () => settings.pageTime + 'X', act: () => { settings.pageTime = cycle(PAGE_TIMES, settings.pageTime); store('pageTime', String(settings.pageTime)); } },
         {
@@ -2516,6 +2530,7 @@ function closeEng() {
 }
 
 function renderEng() {
+    if (zipOpen) { renderZip(); return; }
     const e = $('eng');
     e.textContent = '';
     label(e, 0, 14, 44, YELLOW, 1680, 'center').textContent = 'ENGINEERING MENU - AUTHORIZED PERSONNEL ONLY';
@@ -2601,6 +2616,7 @@ function flashSelected() {
 }
 
 function engKey(name) {
+    if (zipOpen) { zipKey(name); return; }
     const cols = engItems();
     if (name === 'back' || name === 'menu') { closeEng(); return; }
     if (name === 'up') engRow = (engRow + cols[engCol].length - 1) % cols[engCol].length;
@@ -2608,6 +2624,138 @@ function engKey(name) {
     else if (name === 'left' || name === 'right') { engCol = 1 - engCol; engRow = Math.min(engRow, cols[engCol].length - 1); }
     else if (name === 'ok') cols[engCol][engRow].act();
     if (engOpen) renderEng();
+}
+
+// ---------- set location (engineer's menu > LOCATION) ----------
+// A US ZIP code, entered a digit at a time: Up/Down change the digit, Left/Right move, OK looks it up and
+// saves it, Rewind goes back to Milton (or, on the phone, the device's location), Back cancels.
+// On the phone, tap the arrows and buttons. Number keys, on remotes that have them, type digits.
+
+let zipOpen = false, zipDigits = [], zipPos = 0, zipMsg = '', zipMsgColor = WHITE, zipBusy = false;
+
+function openZip() {
+    zipOpen = true;
+    zipDigits = ((pickedLoc && pickedLoc.zip) || HOME.zip).split('');
+    zipPos = 0;
+    zipMsg = '';
+    zipBusy = false;
+    renderEng();
+}
+
+function closeZip() {
+    zipOpen = false;
+    renderEng();
+}
+
+const placeName = l => (l.city + (l.region ? ', ' + l.region : '')).toUpperCase();
+const resetName = () => DEVICE_LOCATION ? 'MY LOCATION' : placeName(HOME);
+
+function renderZip() {
+    const e = $('eng');
+    e.textContent = '';
+    const tap = (el, act) => {
+        el.style.pointerEvents = 'auto';
+        el.addEventListener('touchend', ev => { ev.preventDefault(); ev.stopPropagation(); zipKey(act); });
+        el.addEventListener('click', () => zipKey(act));
+        return el;
+    };
+    label(e, 0, 14, 44, YELLOW, 1680, 'center').textContent = 'SET LOCATION';
+    label(e, 0, 78, 30, WHITE, 1680, 'center').textContent = 'NOW SHOWING ' + placeName(LOC) +
+        (pickedLoc ? ' (ZIP ' + pickedLoc.zip + ')' : DEVICE_LOCATION && haveDeviceLocation ? ' (YOUR LOCATION)' : ' (HOME)');
+    label(e, 0, 128, 30, CYAN, 1680, 'center').textContent = 'ENTER A US ZIP CODE';
+    const w = 150, gap = 36, x0 = (1680 - (5 * w + 4 * gap)) / 2, y = 270;
+    zipDigits.forEach((d, i) => {
+        const x = x0 + i * (w + gap), sel = i === zipPos;
+        tap(label(e, x, y - 82, 60, sel ? YELLOW : CYAN, w, 'center'), 'up' + i).textContent = '▲';
+        tap(box(e, x, y, w, 180, sel ? YELLOW : '#101a5a'), 'sel' + i);
+        const n = label(e, x, y + 12, 140, sel ? '#101030' : WHITE, w, 'center');
+        n.classList.remove('sh');
+        n.style.pointerEvents = 'none';
+        n.textContent = d;
+        tap(label(e, x, y + 190, 60, sel ? YELLOW : CYAN, w, 'center'), 'down' + i).textContent = '▼';
+    });
+    label(e, 0, 556, 32, zipMsgColor, 1680, 'center').textContent = zipMsg;
+    // Buttons: tap targets on the phone, a reminder of the remote's keys on the TV
+    const btns = [['ok', DEVICE_LOCATION ? 'SET' : 'OK = SET'], ['rew', (DEVICE_LOCATION ? '' : 'REWIND = ') + 'USE ' + resetName()],
+        ['back', DEVICE_LOCATION ? 'CANCEL' : 'BACK = CANCEL']];
+    const bw = 500, bx = (1680 - (3 * bw + 2 * 30)) / 2;
+    btns.forEach(([act, text], i) => {
+        const x = bx + i * (bw + 30);
+        const b = tap(box(e, x, 618, bw, 64, '#101a5a'), act);
+        b.style.border = '3px solid ' + CYAN;
+        b.style.boxSizing = 'border-box';
+        const t = label(e, x, 632, 30, WHITE, bw, 'center');
+        t.style.pointerEvents = 'none';
+        t.textContent = text;
+    });
+    if (!DEVICE_LOCATION) label(e, 0, 694, 24, CYAN, 1680, 'center').textContent = 'UP/DOWN CHANGE A DIGIT, LEFT/RIGHT MOVE';
+}
+
+function zipKey(name) {
+    if (zipBusy) return;   // wait for the lookup
+    const m = /^(up|down|sel)(\d)$/.exec(name);
+    if (m) { zipPos = Number(m[2]); name = m[1] === 'sel' ? '' : m[1]; }
+    if (name === 'back' || name === 'menu') { closeZip(); return; }
+    if (name === 'up' || name === 'down') zipDigits[zipPos] = String((Number(zipDigits[zipPos]) + (name === 'up' ? 1 : 9)) % 10);
+    else if (name === 'left') zipPos = (zipPos + 4) % 5;
+    else if (name === 'right') zipPos = (zipPos + 1) % 5;
+    else if (/^\d$/.test(name)) { zipDigits[zipPos] = name; zipPos = Math.min(zipPos + 1, 4); }
+    else if (name === 'ok') { setZip(zipDigits.join('')); return; }
+    else if (name === 'rew') { resetLocation(); return; }
+    zipMsg = '';
+    renderEng();
+}
+
+// ZIP code to town and coordinates: Zippopotam.us, then Open-Meteo's geocoder as a backup
+async function lookupZip(zip) {
+    const z = await getJson('https://api.zippopotam.us/us/' + zip);
+    const p = z && z.places && z.places[0];
+    if (p && isFinite(parseFloat(p.latitude)) && isFinite(parseFloat(p.longitude))) {
+        return { zip, city: p['place name'] || zip, region: p['state abbreviation'] || '', lat: parseFloat(p.latitude), lon: parseFloat(p.longitude) };
+    }
+    const g = await getJson('https://geocoding-api.open-meteo.com/v1/search?count=10&language=en&format=json&countryCode=US&name=' + zip);
+    const list = (g && g.results) || [];
+    const r = list.find(x => (x.postcodes || []).includes(zip)) || list[0];
+    if (!r) return null;
+    return { zip, city: r.name || zip, region: STATES[r.admin1] || r.admin1 || '', lat: r.latitude, lon: r.longitude };
+}
+
+async function setZip(zip) {
+    zipBusy = true;
+    zipMsg = 'LOOKING UP ZIP ' + zip + '...';
+    zipMsgColor = WHITE;
+    renderEng();
+    const loc = await lookupZip(zip).catch(() => null);
+    zipBusy = false;
+    if (!zipOpen) return;
+    if (!loc) {
+        zipMsg = 'ZIP ' + zip + ' NOT FOUND - CHECK IT, OR THE CONNECTION';
+        zipMsgColor = RED;
+        renderEng();
+        return;
+    }
+    pickedLoc = loc;
+    store('location', JSON.stringify(loc));
+    moveTo(Object.assign({}, loc), 'LOCATION SET: ' + placeName(loc));
+}
+
+// Back to Milton on the TV, or the device's location on the phone
+function resetLocation() {
+    pickedLoc = null;
+    store('location', '');
+    const back = DEVICE_LOCATION && deviceLoc ? deviceLoc : HOME;
+    haveDeviceLocation = back === deviceLoc;
+    moveTo(Object.assign({}, back), 'LOCATION SET: ' + (back === deviceLoc ? 'MY LOCATION' : placeName(HOME)));
+}
+
+function moveTo(loc, msg) {
+    LOC = loc;
+    log(`location set: ${LOC.city}, ${LOC.region} (${LOC.lat.toFixed(3)}, ${LOC.lon.toFixed(3)})`);
+    zipOpen = false;
+    closeEng();
+    showToast(msg);
+    setTicker('NEW LOCATION ... CONTACTING WEATHER SERVICE ... PLEASE STAND BY');
+    refresh(true);
 }
 
 // Down pressed 5 times within 3 seconds opens the menu; returns true when it did
@@ -2665,6 +2813,7 @@ window.onRemote = name => {
 document.addEventListener('keydown', e => {
     const map = { ArrowLeft: 'left', ArrowRight: 'right', ArrowUp: 'up', ArrowDown: 'down', Enter: 'ok', ' ': 'play', MediaPlayPause: 'play',
         t: 'test', b: 'rew', a: 'ff', m: 'menu', r: 'radio', Escape: 'back' };
+    if (zipOpen && /^\d$/.test(e.key) && !window.Android) { window.onRemote(e.key); e.preventDefault(); return; }
     if (map[e.key] && !window.Android) { window.onRemote(map[e.key]); e.preventDefault(); }
 });
 
@@ -2712,9 +2861,10 @@ function start() {
         setupTouch();
         // Use a location the phone already has, otherwise wait briefly for one before showing home
         const known = Android.getLocation();
-        if (known) {
-            window.onLocation(JSON.parse(known));
-        } else {
+        if (known) window.onLocation(JSON.parse(known));
+        if (pickedLoc) {
+            refresh();
+        } else if (!known) {
             $('status').textContent = 'FINDING YOUR LOCATION...';
             setTimeout(() => { if (!haveDeviceLocation && !data) refresh(); }, 10000);
         }
