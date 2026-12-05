@@ -30,9 +30,10 @@ jobs:
           KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
           KEYSTORE_PASS: ${{ secrets.KEYSTORE_PASS }}
         run: |
-          New-Item -ItemType SymbolicLink -Path "tools-android" -Target "$env:ANDROID_HOME" -Force | Out-Null
+          New-Item -ItemType Directory -Path "tools-android" -Force | Out-Null
+          New-Item -ItemType Junction -Path "tools-android\sdk" -Target "$env:ANDROID_HOME" -Force | Out-Null
           New-Item -ItemType Junction -Path "tools-android\jdk" -Target "$env:JAVA_HOME" -Force | Out-Null
-          New-Item -ItemType SymbolicLink -Path "platform-tools" -Target "$env:ANDROID_HOME\platform-tools" -Force | Out-Null
+          New-Item -ItemType Junction -Path "platform-tools" -Target "$env:ANDROID_HOME\platform-tools" -Force | Out-Null
 
           $ksPath = "$PWD\release.keystore"
           [IO.File]::WriteAllBytes($ksPath, [Convert]::FromBase64String($env:KEYSTORE_BASE64))
