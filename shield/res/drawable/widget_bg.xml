@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The widget's panel: Retro Weather's dark blue with the yellow border -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+    <gradient android:startColor="#FF1A2A8A" android:endColor="#FF0A1450" android:angle="270" />
+    <stroke android:width="3dp" android:color="#FFFFE14A" />
+    <corners android:radius="10dp" />
+</shape>

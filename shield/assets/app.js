@@ -2345,6 +2345,7 @@ async function refresh(force) {
         $('status').style.display = 'none';
         $('pages').style.display = 'block';
         if (firstLoad || moved || hadAlert !== alertActive || hadStorm !== stormMode) showPage(0);
+        if (firstLoad) openRequestedPage();
         // Storm mode checks every 2 minutes; at night (screen dimmed) every 30
         const wait = (stormMode ? STORM_REFRESH_SECS : isNight() ? NIGHT_REFRESH_SECS : REFRESH_SECS) * 1000;
         refreshTimer = setTimeout(refresh, wait);
@@ -2574,6 +2575,18 @@ function engItems() {
         { label: 'RADIO STOPS AT', value: () => radioStopAt, act: () => { radioStopAt = cycle(RADIO_STOPS, radioStopAt); store('radioStop', radioStopAt); } },
         { label: 'CLOSE MENU', value: () => '', act: () => closeEng() }
     ];
+    // Phone: the check that runs while the app is closed (PHONE-WIDGET-ALERTS-PLAN.md); OK runs it again
+    if (DEVICE_LOCATION && window.Android && Android.alertPref) left.splice(left.length - 1, 0, {
+        label: 'BACKGROUND CHECK', value: bgStatusText,
+        act: () => { Android.runBackgroundCheck(); showToast('BACKGROUND CHECK WITHIN A MINUTE'); }
+    }, {
+        // Notifications while the app is closed; warnings always sound, quiet hours hold the rest
+        label: 'PHONE ALERTS', value: () => Android.alertPref('alerts'), act: () => Android.nextAlertPref('alerts')
+    }, {
+        label: 'QUIET HOURS', value: () => Android.alertPref('quiet'), act: () => Android.nextAlertPref('quiet')
+    }, {
+        label: 'TEST ALERT', value: () => '', act: () => { Android.testAlert(); showToast('TEST NOTIFICATION SENT'); }
+    });
     const right = ALL_PAGES.concat('scores').map(k => ({
         label: PAGE_DEFS[k].title, value: () => settings.hidden.has(k) ? 'HIDDEN' : 'SHOWN',
         act: () => {
@@ -2583,6 +2596,25 @@ function engItems() {
         }
     }));
     return [left, right];
+}
+
+// An alert notification opened the app: go to the alert page (once the forecast is in)
+function openRequestedPage() {
+    if (!data || !window.Android || !Android.takeOpenPage) return;
+    const page = Android.takeOpenPage();
+    if (page !== 'alert') return;
+    if (pinned) setPinned(false);
+    const i = order.indexOf('alert');
+    if (i >= 0) showPage(i);
+}
+
+// "2:15 PM OK" for the phone's last background check, or NOT YET
+function bgStatusText() {
+    let s = '';
+    try { s = window.Android && Android.backgroundStatus ? Android.backgroundStatus() : ''; } catch (e) { s = ''; }
+    if (!s) return 'NOT YET';
+    const o = JSON.parse(s), d = new Date(o.lastCheck);
+    return to12(d.getHours(), d.getMinutes()) + (o.ok ? ' OK' : ' FAILED');
 }
 
 // New dimming settings take effect right away (the dimmer, and night's radar/satellite break)
@@ -2634,6 +2666,7 @@ function renderEng() {
     const cols = engItems();
     // Rows shrink a little when a column is long, so all of them fit above the panel's bottom edge
     const step = Math.min(33, Math.floor(464 / Math.max(cols[0].length, cols[1].length)));
+    const fs = Math.min(26, Math.floor(step * 0.82));   // text shrinks with the rows, so they never overlap
     cols.forEach((items, c) => {
         label(e, 40 + c * 820, 228, 28, YELLOW, 780).textContent = c ? 'PAGES IN THE ROTATION' : 'SETTINGS AND TESTS';
         items.forEach((it, r) => {
@@ -2641,10 +2674,10 @@ function renderEng() {
             const sel = c === engCol && r === engRow;
             const row = box(e, x - 10, y - 1, 790, step, sel ? YELLOW : 'transparent');
             if (sel) row.dataset.sel = '1';
-            const name = label(e, x, y, 26, sel ? '#101030' : WHITE, 560);
+            const name = label(e, x, y, fs, sel ? '#101030' : WHITE, 560);
             name.classList.remove('sh');
             name.textContent = it.label;
-            const val = label(e, x + 560, y, 26, sel ? '#101030' : CYAN, 210, 'right');
+            const val = label(e, x + 560, y, fs, sel ? '#101030' : CYAN, 210, 'right');
             val.classList.remove('sh');
             val.textContent = it.value();
             // Phone: tap a row to select it, hold it to change it. The text lets touches through to the row.

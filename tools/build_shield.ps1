@@ -46,7 +46,7 @@ Run "$bt\aapt2.exe" @('link', '-o', "$out\base.apk", '-I', $androidJar, '--manif
 
 # 2. Java -> bytecode -> dex
 $sources = @(Get-ChildItem "$app\src" -Recurse -Filter *.java | ForEach-Object { $_.FullName })
-Run "$jdk\bin\javac.exe" (@('-source', '1.8', '-target', '1.8', '-bootclasspath', $androidJar, '-nowarn', '-d', "$out\classes") + $sources)
+Run "$jdk\bin\javac.exe" (@('-encoding', 'UTF-8', '-source', '1.8', '-target', '1.8', '-bootclasspath', $androidJar, '-nowarn', '-d', "$out\classes") + $sources)
 $classes = @(Get-ChildItem "$out\classes" -Recurse -Filter *.class | ForEach-Object { $_.FullName })
 Run "$bt\d8.bat" (@('--lib', $androidJar, '--min-api', $v.MinSdk, '--output', $out) + $classes)
 

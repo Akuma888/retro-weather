@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="widget_description">The temperature, today\'s high and low, and any weather alert</string>
+</resources>

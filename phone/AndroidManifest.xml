@@ -3,13 +3,19 @@
      but follows the device's location. Built by: tools/build_shield.ps1 -Variant phone -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     package="com.retroweather.phone"
-    android:versionCode="17"
-    android:versionName="1.8.0">
+    android:versionCode="22"
+    android:versionName="1.9.0">
 
     <uses-sdk android:minSdkVersion="23" android:targetSdkVersion="34" />
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
+    <!-- The background check (BackgroundCheck.java) stays scheduled after a restart -->
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+    <!-- Newer Android refuses a job that waits for a network without this -->
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+    <!-- Weather alert notifications (AlertNotifier.java); Android 13+ asks once -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-feature android:name="android.hardware.location" android:required="false" />
 
     <application
@@ -41,5 +47,21 @@
                 <category android:name="android.intent.category.DEFAULT" />
             </intent-filter>
         </service>
+        <!-- About every 15 minutes while the app is closed: weather and alerts for the last place
+             the app saw, saved for the widget and alert notifications (PHONE-WIDGET-ALERTS-PLAN.md) -->
+        <service
+            android:name="com.retroweather.tv.BackgroundCheck"
+            android:exported="false"
+            android:permission="android.permission.BIND_JOB_SERVICE" />
+        <!-- Home-screen widget (WeatherWidget.java): temperature, high and low, alerts, 3 days -->
+        <receiver
+            android:name="com.retroweather.tv.WeatherWidget"
+            android:exported="true"
+            android:label="Retro Weather">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_info" />
+        </receiver>
     </application>
 </manifest>

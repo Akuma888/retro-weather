@@ -2,6 +2,7 @@ package com.retroweather.tv;
 
 import android.Manifest;
 import android.app.Activity;
+import android.content.Intent;
 import android.content.pm.ApplicationInfo;
 import android.content.pm.PackageManager;
 import android.location.Address;
@@ -72,10 +73,35 @@ public class MainActivity extends Activity {
         @Override public void onProviderDisabled(String p) { }
     };
 
+    /** An alert notification opens the app with this extra set to "alert" (AlertNotifier) */
+    static final String EXTRA_PAGE = "rw.page";
+    private static final int NOTIFY_REQUEST = 7;
+    private String openPage = null;
+
+    @Override
+    protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        setIntent(intent);
+        openPage = intent.getStringExtra(EXTRA_PAGE);
+        js("window.openRequestedPage && openRequestedPage()");
+    }
+
+    /** Android 13+: ask once to show alert notifications (phone build, PHONE ALERTS not OFF) */
+    private void askForNotifications() {
+        if (!useDeviceLocation || Build.VERSION.SDK_INT < 33) return;
+        if (checkSelfPermission("android.permission.POST_NOTIFICATIONS") == PackageManager.PERMISSION_GRANTED) return;
+        if ("OFF".equals(AlertNotifier.pref(this, "alerts"))) return;
+        android.content.SharedPreferences p = getSharedPreferences(BackgroundCheck.PREFS, MODE_PRIVATE);
+        if (p.getBoolean("askedNotify", false)) return;
+        p.edit().putBoolean("askedNotify", true).apply();
+        requestPermissions(new String[] { "android.permission.POST_NOTIFICATIONS" }, NOTIFY_REQUEST);
+    }
+
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         useDeviceLocation = manifestFlag("rw.deviceLocation");
+        openPage = getIntent() != null ? getIntent().getStringExtra(EXTRA_PAGE) : null;
         // Keep the screen on while Retro Weather is open (no screensaver)
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON
                 | WindowManager.LayoutParams.FLAG_FULLSCREEN);
@@ -149,6 +175,7 @@ public class MainActivity extends Activity {
                 if (l != null && (best == null || l.getTime() > best.getTime())) best = l;
             }
             if (best != null) reportLocation(best);
+            askForNotifications();
             for (String p : new String[] { LocationManager.NETWORK_PROVIDER, LocationManager.GPS_PROVIDER }) {
                 if (locations.isProviderEnabled(p)) {
                     locations.requestLocationUpdates(p, LOCATION_INTERVAL_MS, LOCATION_DISTANCE_M, locationListener, Looper.getMainLooper());
@@ -169,6 +196,7 @@ public class MainActivity extends Activity {
         if (code != LOCATION_REQUEST) return;
         if (hasLocationPermission()) startLocation();
         else js("window.onLocationDenied && onLocationDenied()");
+        askForNotifications();
     }
 
     // Looks up the town name off the main thread, then hands everything to the page
@@ -192,6 +220,9 @@ public class MainActivity extends Activity {
                         + ",\"city\":" + JSONObject.quote(city) + ",\"region\":" + JSONObject.quote(region) + "}";
                 lastLocationJson = json;
                 js("window.onLocation && onLocation(" + json + ")");
+                // The phone's background check uses this place while the app is closed
+                BackgroundCheck.savePlace(MainActivity.this, l.getLatitude(), l.getLongitude(), city, region);
+                BackgroundCheck.schedule(MainActivity.this, false);
             }
         }).start();
     }
@@ -318,6 +349,41 @@ public class MainActivity extends Activity {
         @JavascriptInterface
         public String getLocation() {
             return lastLocationJson;
+        }
+
+        /** What the phone's background check last did (JSON), for the engineer's menu; "" if never */
+        @JavascriptInterface
+        public String backgroundStatus() {
+            return useDeviceLocation ? BackgroundCheck.status(MainActivity.this) : "";
+        }
+
+        /** "alert" once after an alert notification opened the app, otherwise "" */
+        @JavascriptInterface
+        public String takeOpenPage() {
+            String p = openPage;
+            openPage = null;
+            return p == null ? "" : p;
+        }
+
+        /** Engineer's menu, phone: PHONE ALERTS ("alerts") and QUIET HOURS ("quiet") */
+        @JavascriptInterface
+        public String alertPref(String name) { return useDeviceLocation ? AlertNotifier.pref(MainActivity.this, name) : ""; }
+
+        @JavascriptInterface
+        public String nextAlertPref(String name) {
+            if (!useDeviceLocation) return "";
+            String v = AlertNotifier.nextPref(MainActivity.this, name);
+            if ("alerts".equals(name)) runOnUiThread(new Runnable() { @Override public void run() { askForNotifications(); } });
+            return v;
+        }
+
+        @JavascriptInterface
+        public void testAlert() { if (useDeviceLocation) AlertNotifier.test(MainActivity.this); }
+
+        /** Engineer's menu: run the background check again within a minute */
+        @JavascriptInterface
+        public void runBackgroundCheck() {
+            if (useDeviceLocation) BackgroundCheck.schedule(MainActivity.this, true);
         }
 
         /** The page tells us when its menu opens or closes, so Back can close it */

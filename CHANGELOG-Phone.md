@@ -9,6 +9,10 @@ It follows the phone's **current location** instead of the fixed Milton, FL loca
 
 | Version | Date | Status on phone |
 |---|---|---|
+| 1.9.0 | 2026-12-11 | **Installed on the phone and the tablet**: alert notifications (P3); test notification verified on the tablet |
+| 1.8.4 | 2026-12-11 | **Installed on the phone and the tablet**: fixes the app not opening on the phone; verified it opens |
+| 1.8.3 | 2026-12-11 | **Installed on the phone and the tablet**: the home-screen widget (P2), verified on the tablet at 4×4 |
+| 1.8.1 | 2026-12-11 | **Installed on the phone and the tablet**: the background check (P1), verified on the tablet with the app closed |
 | 1.8.0 | 2026-12-11 | **Installed on the phone and the tablet**; tried on the tablet. Rain heads-up, hold to pin a page, reminders in the ticker |
 | 1.7.0 | 2026-11-24 | **Installed on the phone** (not yet tried on it); the tablet wasn't reachable. Retro Radio with the FM button |
 | 1.6.1 | 2026-11-24 | **Installed on the phone and the tablet**: the tropical outlook map fits inside the panel |
@@ -26,6 +30,24 @@ It follows the phone's **current location** instead of the fixed Milton, FL loca
 | 1.0.0 | 2026-11-09 | Installed; picture pushed to the left on the wide screen (fixed in 1.0.1) |
 
 ---
+
+## 1.9.0 — 2026-12-11
+**Added (milestone P3): weather alert notifications while the app is closed.** The background check posts each new National Weather Service alert for the last place the app saw, once. Tapping it opens Retro Weather on the alert page. Warnings use a high-priority "Weather warnings" channel; watches use "Weather watches".
+- Engineer's menu (phone and tablet): **PHONE ALERTS** (OFF / WARNINGS / WARNINGS + WATCHES, default WARNINGS), **QUIET HOURS** (OFF / 9 PM - 7 AM / 10 PM - 7 AM / 11 PM - 6 AM; warnings always sound, watches wait until morning), and **TEST ALERT** (posts a sample notification).
+- Android 13 and newer asks once for permission to show notifications.
+
+**Fixed:** with the extra rows, the engineer's menu text overlapped; the text now shrinks with the rows.
+
+## 1.8.4 — 2026-12-11
+**Fixed:** on the S25 (newer Android), the app closed as soon as it opened while the widget still worked. Android now requires the network-state permission to schedule the background check; it's added, and a scheduling failure can no longer close the app.
+
+## 1.8.3 — 2026-12-11
+**Added (milestone P2): a home-screen widget.** Retro Weather's blue panel with the yellow border: the weather icon, the temperature, the town, the condition with today's high and low, and when it last updated. The most serious weather alert shows as a red stripe. Shrunk to 2×1 it shows the icon and temperature; 4×2 and up adds the next 3 days, and on big sizes (like 4×4 on the tablet) everything is drawn about twice as large. Tapping it opens the app. It updates after each background check.
+
+**Fixed:** degree signs in the widget showed as "Â°" (the build now reads Java files as UTF-8).
+
+## 1.8.1 — 2026-12-11
+**Added (milestone P1 of PHONE-WIDGET-ALERTS-PLAN.md): a background check.** About every 15 minutes, with a network and with the app closed, it fetches the weather and the National Weather Service's alerts for the last place the app saw. The results are saved for the coming widget and alert notifications. The engineer's menu shows **BACKGROUND CHECK** (the time of the last check, OK or FAILED); OK on it runs one now.
 
 ## 1.8.0 — 2026-12-11
 - **Rain heads-up:** when it's dry and rain is due within 45 minutes (Open-Meteo's 15-minute forecast), the ticker leads with "HEADS UP: RAIN STARTING IN ABOUT 20 MINUTES". Once per shower a chime and a voice say so too, but not at night while the screen is dimmed, and not again until it has been dry for an hour. The engineer's menu has a **RAIN HEADS-UP** switch for the voice (on by default).
