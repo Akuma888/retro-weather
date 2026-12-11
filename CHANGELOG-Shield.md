@@ -11,7 +11,7 @@ without Android Studio.
 
 | Version | Date | Status on Shield |
 |---|---|---|
-| 1.8.0 | 2026-12-11 | Built, **not yet installed**: both Shields were off the network. Rain heads-up, pin a page (Up), reminders in the ticker |
+| 1.8.0 | 2026-12-11 | **Installed on both Shields** (opened and running on Shield 1). Rain heads-up, pin a page (Up), reminders in the ticker |
 | 1.7.0 | 2026-11-24 | **Installed now on both Shields**; verified on Shield 1: hold OK opens Retro Radio, stations play and the ticker names them. Includes the 1.5.x clouds and tropical map fix |
 | 1.5.1 | 2026-11-24 | Built, never installed (both Shields were unreachable; included in 1.7.0): tropical map fix plus the 1.5.0 clouds |
 | 1.5.0 | 2026-11-23 | Built, **not yet installed**: both Shields were off the network. Clouds as a weather effect (and for snow); see CHANGELOG-Launcher.md 2.12.1 |
