@@ -9,6 +9,7 @@ It follows the phone's **current location** instead of the fixed Milton, FL loca
 
 | Version | Date | Status on phone |
 |---|---|---|
+| 1.8.0 | 2026-12-11 | **Installed on the phone and the tablet**; tried on the tablet. Rain heads-up, hold to pin a page, reminders in the ticker |
 | 1.7.0 | 2026-11-24 | **Installed on the phone** (not yet tried on it); the tablet wasn't reachable. Retro Radio with the FM button |
 | 1.6.1 | 2026-11-24 | **Installed on the phone and the tablet**: the tropical outlook map fits inside the panel |
 | 1.6.0 | 2026-11-23 | **Installed on the phone and the tablet**: clouds as a weather effect (and for snow) |
@@ -25,6 +26,11 @@ It follows the phone's **current location** instead of the fixed Milton, FL loca
 | 1.0.0 | 2026-11-09 | Installed; picture pushed to the left on the wide screen (fixed in 1.0.1) |
 
 ---
+
+## 1.8.0 — 2026-12-11
+- **Rain heads-up:** when it's dry and rain is due within 45 minutes (Open-Meteo's 15-minute forecast), the ticker leads with "HEADS UP: RAIN STARTING IN ABOUT 20 MINUTES". Once per shower a chime and a voice say so too, but not at night while the screen is dimmed, and not again until it has been dry for an hour. The engineer's menu has a **RAIN HEADS-UP** switch for the voice (on by default).
+- **Pin a page:** **Holding the screen** for a moment keeps the page that's showing, with "PINNED" in the corner, until you hold it again. A weather alert starting or ending unpins it so the alert page comes up.
+- **Reminders in the ticker,** worked out from the forecast: "FREEZE TONIGHT: COVER PLANTS, BRING PETS IN, PROTECT PIPES" (32° or below), "FROST POSSIBLE TONIGHT" (36° or below), "UMBRELLA TODAY" (50% or more), "VERY HIGH UV TODAY" (UV 8+), "HEAT INDEX UP TO ..." (103° or more) and "GUSTS TO ... MPH" (35 mph or more). After 8 PM the umbrella and wind ones look at tomorrow.
 
 ## 1.7.0 — 2026-11-24
 **Added: Retro Radio** (see RADIO-ANDROID-PLAN.md), the Roku Launcher's radio inside Retro Weather.

@@ -40,6 +40,12 @@ sub init()
     m.PAGE_TIMES = [0.5, 0.75, 1.0, 1.5, 2.0]
     m.arcade = (m.settings.Read("arcade") = "on")
     m.voiceOn = (m.settings.Read("voice") <> "off")
+    ' Rain heads-up: a chime and voice when rain is due within 45 minutes (engineer's menu can turn it off)
+    m.rainAlert = (m.settings.Read("rainAlert") <> "off")
+    m.rainSoonMins = invalid
+    m.rainWarnedAt = 0
+    m.lastWetAt = 0
+    m.pinned = false
     m.pageTime = 1.0
     pt = m.settings.Read("pageTime")
     for each v in m.PAGE_TIMES
@@ -104,6 +110,7 @@ sub init()
 
     m.pages = m.top.findNode("pages")
     m.pageTitle = m.top.findNode("pageTitle")
+    m.pinLabel = m.top.findNode("pinLabel")
     m.status = m.top.findNode("status")
     m.locLabel = m.top.findNode("location")
     m.clock = m.top.findNode("clock")
@@ -810,7 +817,10 @@ sub onResult()
         end for
     end if
     m.data = r
+    checkRainSoon(r)
     renderAll(r)
+    ' A weather alert starting or ending unpins the page, so the alert page comes up
+    if m.pinned and (hadAlert <> m.alertActive or hadStorm <> m.stormMode) then setPinned(false)
 
     m.status.visible = false
     m.pages.visible = true
@@ -1546,8 +1556,12 @@ sub renderTicker(r as object, droneLevel as integer)
         end for
         t = t + "*** " + names.Join(" / ") + " IN EFFECT *** " + UCase(r.alerts[0].headline) + " ... "
     end if
+    if m.rainSoonMins <> invalid then t = t + "HEADS UP: RAIN STARTING IN ABOUT " + Str(m.rainSoonMins).Trim() + " MINUTES ... "
     t = t + "CURRENTLY IN " + UCase(r.loc.city) + ": " + fmtNum(c.temperature_2m) + m.DEG + "F AND " + describe(c.weather_code)
     t = t + " ... TODAY'S HIGH " + fmtNum(d.temperature_2m_max[0]) + m.DEG + " ... TONIGHT'S LOW " + fmtNum(d.temperature_2m_min[1]) + m.DEG
+    for each tip in reminders(r)
+        t = t + " ... " + tip
+    end for
     t = t + " ... HUMIDITY " + fmtNum(c.relative_humidity_2m) + "% ... WIND " + windStr(c.wind_speed_10m, c.wind_direction_10m)
     verdicts = ["GO", "CAUTION", "NO-GO"]
     t = t + " ... DRONE FLIGHT STATUS: " + verdicts[droneLevel]
@@ -1581,7 +1595,7 @@ sub renderTicker(r as object, droneLevel as integer)
     if r.tropical <> invalid
         if r.tropical.storms.count() > 0 then t = t + " ... " + Str(r.tropical.storms.count()).Trim() + " ACTIVE ATLANTIC TROPICAL SYSTEM(S)"
     end if
-    t = t + " ... UPDATED " + timeNow() + " ... PRESS LEFT/RIGHT TO CHANGE PAGES, OK TO REFRESH, PLAY/PAUSE FOR MUSIC ..."
+    t = t + " ... UPDATED " + timeNow() + " ... PRESS LEFT/RIGHT TO CHANGE PAGES, UP TO PIN A PAGE, OK TO REFRESH, PLAY/PAUSE FOR MUSIC ..."
     m.tickerBase = t
     m.tickerNext = invalid
     setTicker(withRadio(t))
@@ -2487,7 +2501,7 @@ sub showPage(i as integer)
     m.pageIdx = i
     m.pageTimer.control = "stop"
     m.pageTimer.duration = def.secs * m.pageTime
-    m.pageTimer.control = "start"
+    if not m.pinned then m.pageTimer.control = "start"
     m.radarTimer.control = "stop"
     m.satTimer.control = "stop"
     prepareFrames(i)
@@ -2501,6 +2515,128 @@ sub showPage(i as integer)
         m.satTimer.control = "start"
     end if
 end sub
+
+' ---------- pinned page ----------
+' Up keeps the page that's showing until Up is pressed again (an alert starting or ending unpins it)
+
+sub setPinned(isOn as boolean)
+    m.pinned = isOn
+    m.pinLabel.visible = isOn
+    m.pageTimer.control = "stop"
+    if not isOn and m.data <> invalid then showPage(m.pageIdx)
+end sub
+
+sub togglePin()
+    if m.data = invalid then return
+    setPinned(not m.pinned)
+    if m.pinned
+        showToast("PAGE PINNED: " + m.pageDefs[m.order[m.pageIdx]].title + " (UP TO RESUME)")
+    else
+        showToast("PAGES ROTATING AGAIN")
+    end if
+end sub
+
+' ---------- rain heads-up ----------
+' Open-Meteo's 15-minute forecast: when it's dry now and rain is due within 45 minutes, the ticker
+' leads with it, and once per shower a chime and a voice say so (not again until it's been dry an hour).
+
+sub checkRainSoon(r as object)
+    m.rainSoonMins = invalid
+    mq = r.minutely
+    if mq = invalid or r.current.time = invalid then return
+    if mq.time = invalid or mq.precipitation = invalid then return
+    base = isoSecs(r.current.time)
+    wet = false
+    p = r.current.precipitation
+    if p <> invalid
+        if p >= 0.01 then wet = true
+    end if
+    soonest = -1
+    for i = 0 to mq.time.count() - 1
+        secs = isoSecs(mq.time[i]) - base
+        v = mq.precipitation[i]
+        if v = invalid then v = 0
+        if v >= 0.01
+            if secs <= 0 then wet = true
+            if soonest < 0 and secs > 0 and secs <= 2700 then soonest = secs
+        end if
+    end for
+    nowSecs = CreateObject("roDateTime").AsSeconds()
+    if wet
+        m.lastWetAt = nowSecs
+        return
+    end if
+    if soonest < 0 then return
+    mins = Int(soonest / 300 + 0.5) * 5
+    if mins < 5 then mins = 5
+    m.rainSoonMins = mins
+    if nowSecs - m.rainWarnedAt < 7200 or nowSecs - m.lastWetAt < 3600 then return
+    m.rainWarnedAt = nowSecs
+    showToast("HEADS UP: RAIN STARTING IN ABOUT " + Str(mins).Trim() + " MINUTES")
+    ' A voice too, unless it's switched off or the screen is dimmed for the night
+    if m.rainAlert and not isNight() then announce("Heads up. Rain is expected to start in about " + Str(mins).Trim() + " minutes.")
+end sub
+
+' "2026-12-11T07:45" -> seconds (read as UTC; only differences between two of these are used)
+function isoSecs(s as dynamic) as integer
+    if s = invalid then return 0
+    if Len(s) = 16 then s = s + ":00"
+    d = CreateObject("roDateTime")
+    d.FromISO8601String(s)
+    return d.AsSeconds()
+end function
+
+' ---------- reminders in the ticker ----------
+' Plain advice worked out from the forecast: freeze and frost, umbrella, UV, heat, wind.
+' After 8 PM the umbrella and wind ones look at tomorrow instead.
+
+function reminders(r as object) as object
+    d = r.daily
+    out = []
+    dt = CreateObject("roDateTime")
+    dt.ToLocalTime()
+    hr = dt.GetHours()
+    late = (hr >= 20)
+    di = 0
+    whenText = "TODAY"
+    if late
+        di = 1
+        whenText = "TOMORROW"
+    end if
+    low = arrAt(d.temperature_2m_min, 1)
+    if low <> invalid
+        if low <= 32
+            out.push("FREEZE TONIGHT (" + fmtNum(low) + m.DEG + "): COVER PLANTS, BRING PETS IN, PROTECT PIPES")
+        else if low <= 36
+            out.push("FROST POSSIBLE TONIGHT: COVER TENDER PLANTS")
+        end if
+    end if
+    rainPct = arrAt(d.precipitation_probability_max, di)
+    if rainPct <> invalid
+        if rainPct >= 50 then out.push("UMBRELLA " + whenText + ": " + fmtNum(rainPct) + "% CHANCE OF RAIN")
+    end if
+    if not late
+        uv = arrAt(d.uv_index_max, 0)
+        if uv <> invalid and hr < 17
+            if uv >= 8 then out.push("VERY HIGH UV TODAY: SUNSCREEN AND SHADE")
+        end if
+        feels = arrAt(d.apparent_temperature_max, 0)
+        if feels <> invalid
+            if feels >= 103 then out.push("HEAT INDEX UP TO " + fmtNum(feels) + m.DEG + ": STAY HYDRATED, CHECK ON PETS")
+        end if
+    end if
+    gust = arrAt(d.wind_gusts_10m_max, di)
+    if gust <> invalid
+        if gust >= 35 then out.push("GUSTS TO " + fmtNum(gust) + " MPH " + whenText + ": SECURE OUTDOOR ITEMS")
+    end if
+    return out
+end function
+
+function arrAt(a as dynamic, i as integer) as dynamic
+    if type(a) <> "roArray" then return invalid
+    if i >= a.count() then return invalid
+    return a[i]
+end function
 
 sub nextPage()
     showPage((m.pageIdx + 1) mod m.order.count())
@@ -2555,6 +2691,12 @@ function onKeyEvent(key as string, press as boolean) as boolean
     ' The cheat code only has two Downs, so it never trips this.
     if key = "down"
         if downPress() then return true
+    end if
+    ' Up pins the page (it still counts toward the Konami Code)
+    if key = "up"
+        konamiStep(key)
+        togglePin()
+        return true
     end if
     if konamiStep(key) then return true
     if key = "play"
@@ -2743,8 +2885,10 @@ function engLeftItems() as object
     pt = Str(m.pageTime).Trim()
     if m.dimLevel > 0 then dimText = Str(Int(m.dimLevel * 100 + 0.5)).Trim() + "%" else dimText = "OFF"
     if m.dimNow then dimNowText = "ON" else dimNowText = "OFF"
+    if m.rainAlert then rainText = "ON" else rainText = "OFF"
     return [
         {label: "HOURLY VOICE", value: v, act: "voice"},
+        {label: "RAIN HEADS-UP", value: rainText, act: "rainalert"},
         {label: "PAGE TIME", value: pt + "X", act: "pagetime"},
         {label: "DIM NOW", value: dimNowText, act: "dimnow"},
         {label: "NIGHT DIMMING", value: dimText, act: "dimlevel"},
@@ -2789,7 +2933,11 @@ function cycleIndex(list as object, value as dynamic) as integer
 end function
 
 sub engAct(act as string)
-    if act = "voice"
+    if act = "rainalert"
+        m.rainAlert = not m.rainAlert
+        if m.rainAlert then m.settings.Write("rainAlert", "on") else m.settings.Write("rainAlert", "off")
+        m.settings.Flush()
+    else if act = "voice"
         m.voiceOn = not m.voiceOn
         if m.voiceOn then m.settings.Write("voice", "on") else m.settings.Write("voice", "off")
         m.settings.Flush()
@@ -2904,6 +3052,11 @@ sub renderEng()
     info = addLabel(body, 40, 186, 26, m.WHITE, 1600)
     info.text = "VERSION " + ver + "    UPTIME " + Str(up \ 60).Trim() + "H " + Str(up mod 60).Trim() + "M    NEXT REFRESH " + nextText + "    BACK = CLOSE"
     cols = [engLeftItems(), engRightItems()]
+    ' Rows shrink a little when a column is long, so all of them fit inside the panel
+    rowH = 33
+    longest = cols[0].count()
+    if cols[1].count() > longest then longest = cols[1].count()
+    if longest > 14 then rowH = Int(464 / longest)
     heads = ["SETTINGS AND TESTS", "PAGES IN THE ROTATION"]
     for c = 0 to 1
         h = addLabel(body, 40 + c * 820, 228, 28, m.YELLOW, 780)
@@ -2911,10 +3064,10 @@ sub renderEng()
         items = cols[c]
         for r = 0 to items.count() - 1
             x = 40 + c * 820
-            y = 266 + r * 33
+            y = 266 + r * rowH
             sel = (c = m.engCol and r = m.engRow)
             if sel
-                addBox(body, x - 10, y - 1, 790, 33, m.YELLOW)
+                addBox(body, x - 10, y - 1, 790, rowH, m.YELLOW)
                 textColor = "0x101030FF"
                 valColor = "0x101030FF"
             else

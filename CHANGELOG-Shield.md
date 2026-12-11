@@ -11,6 +11,7 @@ without Android Studio.
 
 | Version | Date | Status on Shield |
 |---|---|---|
+| 1.8.0 | 2026-12-11 | Built, **not yet installed**: both Shields were off the network. Rain heads-up, pin a page (Up), reminders in the ticker |
 | 1.7.0 | 2026-11-24 | **Installed now on both Shields**; verified on Shield 1: hold OK opens Retro Radio, stations play and the ticker names them. Includes the 1.5.x clouds and tropical map fix |
 | 1.5.1 | 2026-11-24 | Built, never installed (both Shields were unreachable; included in 1.7.0): tropical map fix plus the 1.5.0 clouds |
 | 1.5.0 | 2026-11-23 | Built, **not yet installed**: both Shields were off the network. Clouds as a weather effect (and for snow); see CHANGELOG-Launcher.md 2.12.1 |
@@ -26,6 +27,11 @@ without Android Studio.
 | 1.0.0 | 2026-11-06 | Installed; images and music missing, screen zoomed (fixed in 1.0.1) |
 
 ---
+
+## 1.8.0 — 2026-12-11
+- **Rain heads-up:** when it's dry and rain is due within 45 minutes (Open-Meteo's 15-minute forecast), the ticker leads with "HEADS UP: RAIN STARTING IN ABOUT 20 MINUTES". Once per shower a chime and a voice say so too, but not at night while the screen is dimmed, and not again until it has been dry for an hour. The engineer's menu has a **RAIN HEADS-UP** switch for the voice (on by default).
+- **Pin a page:** **Up** on the remote keeps the page that's showing, with "PINNED" in the corner, until Up is pressed again. A weather alert starting or ending unpins it so the alert page comes up.
+- **Reminders in the ticker,** worked out from the forecast: "FREEZE TONIGHT: COVER PLANTS, BRING PETS IN, PROTECT PIPES" (32° or below), "FROST POSSIBLE TONIGHT" (36° or below), "UMBRELLA TODAY" (50% or more), "VERY HIGH UV TODAY" (UV 8+), "HEAT INDEX UP TO ..." (103° or more) and "GUSTS TO ... MPH" (35 mph or more). After 8 PM the umbrella and wind ones look at tomorrow.
 
 ## 1.7.0 — 2026-11-24
 **Added: Retro Radio** (see RADIO-ANDROID-PLAN.md), the Roku Launcher's radio inside Retro Weather.

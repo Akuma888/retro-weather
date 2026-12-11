@@ -81,9 +81,11 @@ sub fetch()
     end if
 
     url = "https://api.open-meteo.com/v1/forecast?latitude=" + numStr(loc.lat) + "&longitude=" + numStr(loc.lon)
-    url = url + "&current=temperature_2m,relative_humidity_2m,apparent_temperature,dew_point_2m,is_day,weather_code,wind_speed_10m,wind_direction_10m,wind_gusts_10m,wind_speed_120m,wind_direction_120m,pressure_msl,visibility,uv_index"
+    url = url + "&current=temperature_2m,relative_humidity_2m,apparent_temperature,dew_point_2m,is_day,weather_code,precipitation,wind_speed_10m,wind_direction_10m,wind_gusts_10m,wind_speed_120m,wind_direction_120m,pressure_msl,visibility,uv_index"
     url = url + "&hourly=temperature_2m,weather_code,precipitation_probability,is_day&forecast_hours=12"
-    url = url + "&daily=weather_code,temperature_2m_max,temperature_2m_min,sunrise,sunset,precipitation_probability_max,uv_index_max"
+    url = url + "&daily=weather_code,temperature_2m_max,temperature_2m_min,sunrise,sunset,precipitation_probability_max,uv_index_max,wind_gusts_10m_max,apparent_temperature_max"
+    ' The next 2 hours in 15-minute steps, for the rain heads-up
+    url = url + "&minutely_15=precipitation&forecast_minutely_15=8"
     url = url + "&temperature_unit=fahrenheit&wind_speed_unit=mph&precipitation_unit=inch&timezone=auto&forecast_days=6"
 
     data = ParseJson(httpGet(url))
@@ -100,7 +102,7 @@ sub fetch()
     ' screen asks for it (m.top.want); the others come back invalid and the screen keeps its last copy.
     w = m.top.want
     if w = invalid then w = {}
-    r = {loc: loc, current: data.current, daily: data.daily, hourly: data.hourly, alerts: getAlerts(loc), fetched: []}
+    r = {loc: loc, current: data.current, daily: data.daily, hourly: data.hourly, minutely: data.minutely_15, alerts: getAlerts(loc), fetched: []}
     if wants(w, "metar") then r.metar = getMetar()
     if wants(w, "kp") then r.kp = getKp()
     if wants(w, "aqi") then r.aqi = getAqi(loc)

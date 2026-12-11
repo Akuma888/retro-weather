@@ -60,6 +60,8 @@
         <!-- Main panel; pages are built in MainScene.brs -->
         <Poster uri="pkg:/images/panel.png" translation="[120,190]" width="1680" height="740" />
         <ShadowLabel id="pageTitle" translation="[120,206]" width="1680" horizAlign="center" fontSize="56" color="0xFFE14AFF" text="PLEASE STAND BY" />
+        <!-- Shown while the page is pinned (Up) -->
+        <ShadowLabel id="pinLabel" translation="[1560,220]" width="220" horizAlign="right" fontSize="30" color="0x7FE3FFFF" text="PINNED" visible="false" />
         <Group id="pages" translation="[120,300]" visible="false" />
         <ShadowLabel id="status" translation="[120,520]" width="1680" horizAlign="center" fontSize="56" text="CONTACTING WEATHER SERVICE..." />
 

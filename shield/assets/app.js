@@ -73,7 +73,9 @@ const settings = {
     dimStart: DIM_STARTS.includes(store('dimStart')) ? store('dimStart') : String(DIM.startHour),
     dimEnd: DIM_ENDS.includes(store('dimEnd')) ? store('dimEnd') : String(DIM.endHour),
     // Dim now: dim the screen right away, whatever the time (stays on until it's switched off)
-    dimNow: store('dimNow') === 'on'
+    dimNow: store('dimNow') === 'on',
+    // Rain heads-up: a chime and voice when rain is due within the next 45 minutes
+    rainAlert: store('rainAlert') !== 'off'
 };
 // Engineer's menu previews: not saved, gone after a restart
 const preview = { storm: false, theme: '', fx: 'AUTO' };
@@ -252,9 +254,10 @@ async function getJson(url) {
 
 async function fetchAll(force) {
     let om = `https://api.open-meteo.com/v1/forecast?latitude=${LOC.lat}&longitude=${LOC.lon}`;
-    om += '&current=temperature_2m,relative_humidity_2m,apparent_temperature,dew_point_2m,is_day,weather_code,wind_speed_10m,wind_direction_10m,wind_gusts_10m,wind_speed_120m,wind_direction_120m,pressure_msl,visibility,uv_index';
+    om += '&current=temperature_2m,relative_humidity_2m,apparent_temperature,dew_point_2m,is_day,weather_code,precipitation,wind_speed_10m,wind_direction_10m,wind_gusts_10m,wind_speed_120m,wind_direction_120m,pressure_msl,visibility,uv_index';
     om += '&hourly=temperature_2m,weather_code,precipitation_probability,is_day&forecast_hours=12';
-    om += '&daily=weather_code,temperature_2m_max,temperature_2m_min,sunrise,sunset,precipitation_probability_max,uv_index_max';
+    om += '&daily=weather_code,temperature_2m_max,temperature_2m_min,sunrise,sunset,precipitation_probability_max,uv_index_max,wind_gusts_10m_max,apparent_temperature_max';
+    om += '&minutely_15=precipitation&forecast_minutely_15=8';
     om += '&temperature_unit=fahrenheit&wind_speed_unit=mph&precipitation_unit=inch&timezone=auto&forecast_days=6';
 
     // Extras are optional: if one fails, its page shows "--" instead. Each is fetched only as often as
@@ -279,7 +282,7 @@ async function fetchAll(force) {
         if (checked[k] != null) lastFetch[k] = { at: now.getTime(), day: now.toDateString(), lat: LOC.lat, lon: LOC.lon };
     }
     if (!data || !data.current || !data.daily) throw new Error('WEATHER SERVICE UNAVAILABLE');
-    return Object.assign({ loc: Object.assign({}, LOC), current: data.current, daily: data.daily, hourly: data.hourly, alerts }, got);
+    return Object.assign({ loc: Object.assign({}, LOC), current: data.current, daily: data.daily, hourly: data.hourly, minutely: data.minutely_15, alerts }, got);
 }
 
 // How often each extra source is fetched, in minutes ('day' = once a day). Current conditions,
@@ -1209,8 +1212,10 @@ function renderTicker(r, droneLevel) {
     if (alertActive) {
         t += '*** ' + r.alerts.map(a => a.event.toUpperCase()).join(' / ') + ' IN EFFECT *** ' + r.alerts[0].headline.toUpperCase() + ' ... ';
     }
+    if (rainSoonMins != null) t += 'HEADS UP: RAIN STARTING IN ABOUT ' + rainSoonMins + ' MINUTES ... ';
     t += 'CURRENTLY IN ' + r.loc.city.toUpperCase() + ': ' + fmtNum(c.temperature_2m) + DEG + 'F AND ' + describe(c.weather_code);
     t += ' ... TODAY\'S HIGH ' + fmtNum(d.temperature_2m_max[0]) + DEG + ' ... TONIGHT\'S LOW ' + fmtNum(d.temperature_2m_min[1]) + DEG;
+    t += reminders(r).map(x => ' ... ' + x).join('');
     t += ' ... HUMIDITY ' + fmtNum(c.relative_humidity_2m) + '% ... WIND ' + windStr(c.wind_speed_10m, c.wind_direction_10m);
     t += ' ... DRONE FLIGHT STATUS: ' + ['GO', 'CAUTION', 'NO-GO'][droneLevel];
     const tfr = tfrSummary(r);
@@ -1229,8 +1234,8 @@ function renderTicker(r, droneLevel) {
     if (r.surf && !r.surf.stale && r.surf.rip) t += ' ... RIP CURRENT RISK ' + r.surf.rip;
     if (r.tropical && r.tropical.storms.length) t += ' ... ' + r.tropical.storms.length + ' ACTIVE ATLANTIC TROPICAL SYSTEM(S)';
     t += ' ... UPDATED ' + timeNow() + (DEVICE_LOCATION
-        ? ' ... SWIPE TO CHANGE PAGES, DOUBLE-TAP TO REFRESH, TAP ♪ FOR MUSIC, FM FOR RETRO RADIO ...'
-        : ' ... LEFT/RIGHT CHANGE PAGES, OK REFRESHES, HOLD OK FOR RETRO RADIO, PLAY/PAUSE FOR MUSIC ...');
+        ? ' ... SWIPE TO CHANGE PAGES, DOUBLE-TAP TO REFRESH, HOLD TO PIN A PAGE, TAP ♪ FOR MUSIC, FM FOR RETRO RADIO ...'
+        : ' ... LEFT/RIGHT CHANGE PAGES, UP PINS THE PAGE, OK REFRESHES, HOLD OK FOR RETRO RADIO, PLAY/PAUSE FOR MUSIC ...');
     tickerBase = t;
     setTicker(withRadio(t));
 }
@@ -1680,7 +1685,7 @@ function showPage(i) {
     $('pageTitle').textContent = PAGE_DEFS[key].title;
     pageIdx = i;
     clearTimeout(pageTimer);
-    pageTimer = setTimeout(() => showPage((pageIdx + 1) % order.length), PAGE_DEFS[key].secs * settings.pageTime * 1000);
+    if (!pinned) pageTimer = setTimeout(() => showPage((pageIdx + 1) % order.length), PAGE_DEFS[key].secs * settings.pageTime * 1000);
     clearInterval(radarTimer);
     clearInterval(satTimer);
     // Load radar / satellite pictures for this page, and for the next page so they're ready in time
@@ -1722,6 +1727,82 @@ function showToast(text) {
     $('toast').style.display = '';
     clearTimeout(toastTimer);
     toastTimer = setTimeout(() => { $('toast').style.display = 'none'; }, 3000);
+}
+
+// ---------- pinned page ----------
+// Up (or holding the screen on the phone) keeps the page that's showing until it's pressed again.
+// A weather alert starting or ending unpins it, so the alert page comes up.
+
+let pinned = false;
+
+function setPinned(on) {
+    pinned = on;
+    $('pin').style.display = on ? '' : 'none';
+    clearTimeout(pageTimer);
+    if (!on && data) showPage(pageIdx);   // starts the page's timer again
+}
+
+function togglePin() {
+    if (!data) return;
+    setPinned(!pinned);
+    if (pinned) showToast('PAGE PINNED: ' + PAGE_DEFS[order[pageIdx]].title + (DEVICE_LOCATION ? ' (HOLD AGAIN TO RESUME)' : ' (UP TO RESUME)'));
+    else showToast('PAGES ROTATING AGAIN');
+}
+
+// Whether a set of results has an alert in effect (before render() works it out)
+function alertActiveFor(r) {
+    return !!(r.alerts && r.alerts.filter(a => a.id !== 'preview').length) || preview.storm;
+}
+
+// ---------- rain heads-up ----------
+// Open-Meteo's 15-minute forecast: when it's dry now and rain is due within 45 minutes, the ticker
+// leads with it, and once per shower a chime and a voice say so (not again until it's been dry an hour).
+
+const RAIN_IN = 0.01;   // inches in 15 minutes that count as rain
+let rainSoonMins = null;
+let rainWarnedAt = 0, lastWetAt = 0;
+
+function checkRainSoon(r) {
+    rainSoonMins = null;
+    const m = r.minutely;
+    if (!m || !m.time || !m.precipitation) return;
+    const now = Date.now();
+    const slots = m.time.map((s, i) => ({ t: new Date(s).getTime(), p: m.precipitation[i] || 0 }));
+    // The 15 minutes we're in now (or the current reading) already wet: no heads-up needed
+    const nowSlot = slots.filter(s => s.t <= now).pop();
+    if ((r.current.precipitation || 0) >= RAIN_IN || (nowSlot && nowSlot.p >= RAIN_IN)) { lastWetAt = now; return; }
+    const next = slots.find(s => s.t > now && s.t <= now + 45 * 60000 && s.p >= RAIN_IN);
+    if (!next) return;
+    rainSoonMins = Math.max(5, Math.round((next.t - now) / 300000) * 5);
+    if (now - rainWarnedAt < 2 * 3600000 || now - lastWetAt < 3600000) return;
+    rainWarnedAt = now;
+    showToast('HEADS UP: RAIN STARTING IN ABOUT ' + rainSoonMins + ' MINUTES');
+    // A voice too, unless it's switched off or the screen is dimmed for the night
+    if (settings.rainAlert && !isNight()) announce('Heads up. Rain is expected to start in about ' + rainSoonMins + ' minutes.');
+}
+
+// ---------- reminders in the ticker ----------
+// Plain advice worked out from the forecast: freeze and frost, umbrella, UV, heat, wind.
+// After 8 PM the umbrella and wind ones look at tomorrow instead.
+
+function reminders(r) {
+    const d = r.daily, out = [];
+    const late = new Date().getHours() >= 20;
+    const day = late ? 1 : 0, when = late ? 'TOMORROW' : 'TODAY';
+    const low = d.temperature_2m_min[1];
+    if (low != null && low <= 32) out.push('FREEZE TONIGHT (' + fmtNum(low) + DEG + '): COVER PLANTS, BRING PETS IN, PROTECT PIPES');
+    else if (low != null && low <= 36) out.push('FROST POSSIBLE TONIGHT: COVER TENDER PLANTS');
+    const rain = d.precipitation_probability_max[day];
+    if (rain != null && rain >= 50) out.push('UMBRELLA ' + when + ': ' + rain + '% CHANCE OF RAIN');
+    if (!late) {
+        const uv = d.uv_index_max[0];
+        if (uv != null && uv >= 8 && new Date().getHours() < 17) out.push('VERY HIGH UV TODAY: SUNSCREEN AND SHADE');
+        const feels = d.apparent_temperature_max ? d.apparent_temperature_max[0] : null;
+        if (feels != null && feels >= 103) out.push('HEAT INDEX UP TO ' + fmtNum(feels) + DEG + ': STAY HYDRATED, CHECK ON PETS');
+    }
+    const gust = d.wind_gusts_10m_max ? d.wind_gusts_10m_max[day] : null;
+    if (gust != null && gust >= 35) out.push('GUSTS TO ' + fmtNum(gust) + ' MPH ' + when + ': SECURE OUTDOOR ITEMS');
+    return out;
 }
 
 // ---------- music ----------
@@ -2258,6 +2339,8 @@ async function refresh(force) {
         // Keep the last good extras if this refresh couldn't get them (same place only)
         if (data && !moved) for (const key of ['metar', 'kp', 'aqi', 'marine', 'surf', 'tropical', 'regional', 'tides', 'tfrs', 'history']) if (r[key] == null && data[key] != null) r[key] = data[key];
         data = r;
+        checkRainSoon(r);
+        if (pinned && (hadAlert !== alertActiveFor(r) || firstLoad)) setPinned(false);
         render(r);
         $('status').style.display = 'none';
         $('pages').style.display = 'block';
@@ -2349,16 +2432,31 @@ function setupTouch() {
     });
 
     // Swipe left/right changes pages; double-tap refreshes
-    let start = null, lastTap = 0;
+    let start = null, lastTap = 0, holdTimer = null, held = false;
     document.addEventListener('touchstart', e => {
         const t = e.changedTouches[0];
         start = { x: t.clientX, y: t.clientY };
+        held = false;
+        clearTimeout(holdTimer);
+        // Holding the screen still for a moment pins the page (or lets it rotate again)
+        holdTimer = setTimeout(() => {
+            if (engOpen || radioOpen || bootShowing()) return;
+            held = true;
+            togglePin();
+            if (navigator.vibrate) navigator.vibrate(30);
+        }, 700);
+    }, { passive: true });
+    document.addEventListener('touchmove', e => {
+        const t = e.changedTouches[0];
+        if (start && Math.hypot(t.clientX - start.x, t.clientY - start.y) > 15) clearTimeout(holdTimer);
     }, { passive: true });
     document.addEventListener('touchend', e => {
+        clearTimeout(holdTimer);
         if (!start) return;
         const t = e.changedTouches[0];
         const dx = t.clientX - start.x, dy = t.clientY - start.y;
         start = null;
+        if (held) return;   // that was a hold, not a tap or swipe
         if (engOpen || radioOpen) return;   // the menu's rows and the radio picker handle their own taps
         if (bootShowing()) { endBoot(); return; }
         // Konami Code on the phone: swipe up, up, down, down, left, right, left, right, then tap twice
@@ -2471,6 +2569,7 @@ function engItems() {
         { label: 'TEST HOURLY VOICE', value: () => '', act: () => { if (data) speakTime(new Date()); } },
         { label: 'TEST ALERT CHIME', value: () => '', act: () => announce('This is a test of the Retro Weather alert system. This is only a test.') },
         { label: 'REFRESH DATA NOW', value: () => '', act: () => refresh(true) },
+        { label: 'RAIN HEADS-UP', value: () => settings.rainAlert ? 'ON' : 'OFF', act: () => { settings.rainAlert = !settings.rainAlert; store('rainAlert', settings.rainAlert ? 'on' : 'off'); } },
         { label: 'RETRO RADIO', value: () => musicMode === 'radio' && radioStation ? radioStation.name : 'OFF', act: () => { closeEng(); openRadio(); } },
         { label: 'RADIO STOPS AT', value: () => radioStopAt, act: () => { radioStopAt = cycle(RADIO_STOPS, radioStopAt); store('radioStop', radioStopAt); } },
         { label: 'CLOSE MENU', value: () => '', act: () => closeEng() }
@@ -2639,6 +2738,7 @@ window.onRemote = name => {
     // Down 5 times quickly also opens the menu (the Shield often keeps its Menu button for itself).
     // The cheat code only has two Downs, so it never trips this.
     if (name === 'down' && downPress()) return;
+    if (name === 'up') { konamiStep(name); togglePin(); return; }
     if (konamiStep(name)) return;
     if (name === 'menu') { menuPress(); return; }
     if (name === 'eng') { openEng(); return; }

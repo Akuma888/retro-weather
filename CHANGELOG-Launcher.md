@@ -9,7 +9,8 @@ major.minor.build.
 
 | Version | Date | Status on TV |
 |---|---|---|
-| 2.15.6 | 2026-11-24 | **Installed now**, verified on the TV: Retro Radio plays with presets and office hours, Down ×5 opens its settings, and Retro Weather's ticker names the station and song |
+| 2.16.1 | 2026-12-11 | **Installed now**; pinning verified on the TV. Retro Weather rain heads-up, pin a page (Up), reminders in the ticker (those two wait for the weather to call for them) |
+| 2.15.6 | 2026-11-24 | Installed, verified on the TV: Retro Radio plays with presets and office hours, Down ×5 opens its settings, and Retro Weather's ticker names the station and song |
 | 2.15.1 | 2026-11-24 | Installed; opening Retro Radio froze the TV (fixed in 2.15.2) |
 | 2.14.1 | 2026-11-24 | Installed, verified on the TV: the IT Ops Board's five live pages, ticker and settings |
 | 2.13.2 | 2026-11-24 | Installed, verified on the TV: the three office tiles, Photo Frame shows the USB photo, the radio keeps playing in Retro Weather, settings stick |
@@ -39,6 +40,12 @@ major.minor.build.
 | 2.0.1 | 2026-11-05 | Installed; app list failed (fixed in 2.0.2) |
 
 ---
+
+## 2.16.1 — 2026-12-11
+**Added to Retro Weather:**
+- **Rain heads-up:** when it's dry and rain is due within 45 minutes (Open-Meteo's 15-minute forecast), the ticker leads with "HEADS UP: RAIN STARTING IN ABOUT 20 MINUTES". Once per shower a chime and a voice say so too, but not at night while the screen is dimmed, and not again until it has been dry for an hour. The engineer's menu has a **RAIN HEADS-UP** switch for the voice (on by default).
+- **Pin a page:** **Up** on the remote keeps the page that's showing, with "PINNED" in the corner, until Up is pressed again. A weather alert starting or ending unpins it so the alert page comes up.
+- **Reminders in the ticker,** worked out from the forecast: "FREEZE TONIGHT: COVER PLANTS, BRING PETS IN, PROTECT PIPES" (32° or below), "FROST POSSIBLE TONIGHT" (36° or below), "UMBRELLA TODAY" (50% or more), "VERY HIGH UV TODAY" (UV 8+), "HEAT INDEX UP TO ..." (103° or more) and "GUSTS TO ... MPH" (35 mph or more). After 8 PM the umbrella and wind ones look at tomorrow.
 
 ## 2.15.6 — 2026-11-24
 **Added: Retro Radio (milestone M3 of OFFICE-APPS-PLAN.md)**
