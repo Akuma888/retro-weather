@@ -3,9 +3,9 @@
 #   shield: Android TV app for the NVIDIA Shield, fixed to Milton, FL (shield\AndroidManifest.xml)
 #   phone:  phone app that follows the device's location (phone\AndroidManifest.xml)
 # Both use the same Java (shield\src), resources (shield\res) and web app (shield\assets).
-# Needs, under tools-android\: jdk-17*, sdk\build-tools\34.0.0, sdk\platforms\android-34
+# Needs, in the parent folder's tools-android\: jdk-17*, sdk\build-tools\34.0.0, sdk\platforms\android-34
 # Output: shield\build\RetroWeather-Shield.apk or phone\build\RetroWeather-Phone.apk (also copied to Downloads)
-# Signing: signing.local.ps1 in the top folder (not in git) sets $KeystorePath and $KeystorePass.
+# Signing: signing.local.ps1 in the parent folder (not in git) sets $KeystorePath and $KeystorePass.
 param(
     [ValidateSet('shield', 'phone')] [string]$Variant = 'shield',
     [switch]$NoInstall,
@@ -14,7 +14,8 @@ param(
 $ErrorActionPreference = 'Stop'
 $base = Split-Path $PSScriptRoot
 $app = Join-Path $base 'shield'
-$signing = Join-Path $base 'signing.local.ps1'
+$toolchain = if ($env:PS_TOOLCHAIN) { $env:PS_TOOLCHAIN } else { Split-Path $base }   # folder with tools-android\, platform-tools\, signing.local.ps1
+$signing = Join-Path $toolchain 'signing.local.ps1'
 if (-not (Test-Path $signing)) { throw ('Missing ' + $signing + ' (it sets $KeystorePath and $KeystorePass; see README.md)') }
 . $signing
 $variants = @{
@@ -23,10 +24,10 @@ $variants = @{
 }
 $v = $variants[$Variant]
 $out = $v.Out
-$jdk = (Get-ChildItem (Join-Path $base 'tools-android') -Directory | Where-Object { $_.Name -like 'jdk-17*' } | Select-Object -First 1).FullName
-$bt = Join-Path $base 'tools-android\sdk\build-tools\34.0.0'
-$androidJar = Join-Path $base 'tools-android\sdk\platforms\android-34\android.jar'
-$adb = Join-Path $base 'platform-tools\adb.exe'
+$jdk = (Get-ChildItem (Join-Path $toolchain 'tools-android') -Directory | Where-Object { $_.Name -like 'jdk-17*' } | Select-Object -First 1).FullName
+$bt = Join-Path $toolchain 'tools-android\sdk\build-tools\34.0.0'
+$androidJar = Join-Path $toolchain 'tools-android\sdk\platforms\android-34\android.jar'
+$adb = Join-Path $toolchain 'platform-tools\adb.exe'
 $env:JAVA_HOME = $jdk
 $env:PATH = "$jdk\bin;$env:PATH"
 

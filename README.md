@@ -30,7 +30,7 @@ Weather data comes from public sources such as the National Weather Service, Ope
 
 **Roku:** `powershell -ExecutionPolicy Bypass -File tools\build.ps1`, then upload `Launcher.zip` or `RetroWeather.zip` on the TV's developer page. Roku allows one developer app at a time.
 
-**Android:** the build needs `tools-android\` (JDK 17, build-tools 34.0.0 and android-34) and `platform-tools\` in this folder. They're downloaded separately and not in git. Signing settings live in `signing.local.ps1`, which is never committed:
+**Android:** the build needs `tools-android\` (JDK 17, build-tools 34.0.0 and android-34) and `platform-tools\` in the folder above this repository (shared with the other Android apps), or in the folder named by `PS_TOOLCHAIN`. They're downloaded separately and not in git. Signing settings live in `signing.local.ps1` in that same folder, which is never committed:
 
 ```powershell
 $KeystorePath = 'C:\path\to\your.keystore'
